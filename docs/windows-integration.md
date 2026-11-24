@@ -39,8 +39,16 @@ Holding Win and dragging with the left button moves the window under the pointer
 on it. The click is swallowed and never reaches the app. A low-level mouse hook moves the window
 directly, a few milliseconds apart, so it follows the pointer closely. When you drop a managed
 window, Tile tiles it where it landed, as for a title bar drag. It doesn't work on maximised
-windows, on windows of a higher privilege than Tile, or on the taskbar or desktop. Turn it off
+windows, on windows of a higher privilege than Tile, or on the taskbar, the desktop or Tile's own wallpaper backdrop. Turn it off
 with `cursor.drag: false`.
+
+## Monitors coming and going
+
+Windows gives a monitor a new handle when it is unplugged, reconnected or wakes from sleep, so
+Tile identifies a monitor by its model and port (the name `tile query monitors` prints) instead.
+A monitor that comes back is the same monitor: it keeps its workspaces and layout rather than
+being treated as new. Windows on a monitor that is really gone move to the first monitor's
+workspace with the same number and stay there when it returns.
 
 ## Empty monitors
 

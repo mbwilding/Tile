@@ -137,7 +137,7 @@ these in the file applies at once and starts again from `path`.
 The layout last used on each monitor. A monitor is named by its model and the port it is
 plugged into, like `DEL4146-4352`, which stays the same when Windows renumbers `DISPLAY1` and
 `DISPLAY2`. Two identical monitors differ by port. Move a monitor's cable to another port and it
-counts as a new monitor.
+counts as a new monitor. `tile query monitors` prints the name of each connected monitor.
 
 Tile writes an entry into the file when you change layout with `layout`, `cyclelayout` or
 `resetlayout`, and new workspaces on that monitor start with it, ahead of `layout.default`.

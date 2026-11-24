@@ -17,6 +17,8 @@ impl Daemon {
         }
         tracing::info!("monitors: {current:?}");
         self.monitors.clone_from(&current);
+        self.desktops
+            .set_preferred_layouts(super::preferred_layouts(&self.loaded));
         let effects = self.desktops.set_monitors(current);
         self.apply(effects);
     }

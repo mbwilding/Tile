@@ -21,7 +21,9 @@ Becoming the Windows shell is the tray's Shell item (or `features.shell` in the 
 `toggleshell` dispatcher), not a `tile` command; see [shell mode](shell.md).
 
 `tile query windows` is the way to find the `exe`, `class` and `title` to write
-[window rules](window-rules.md) against.
+[window rules](window-rules.md) against. `tile query monitors` prints each monitor's name in
+brackets, like `DEL4146-4352`, which is what [`general.layout.monitors`](configuration.md#generallayoutmonitors)
+takes. It stays the same across restarts and when Windows renumbers the displays.
 
 ## Console and windows
 

@@ -307,9 +307,17 @@ impl Daemon {
             Request::Query { what } => {
                 let state = self.desktops.current_ref();
                 match what {
-                    Query::Monitors => Response::Monitors {
-                        monitors: state.snapshot_monitors(),
-                    },
+                    Query::Monitors => {
+                        let names: Vec<_> = tile_platform::monitor_paths()
+                            .into_iter()
+                            .filter_map(|(id, path)| Some((id, tile_config::monitor_key(&path)?)))
+                            .collect();
+                        let mut monitors = state.snapshot_monitors();
+                        for (m, id) in monitors.iter_mut().zip(state.monitor_ids()) {
+                            m.name = names.iter().find(|(i, _)| *i == id).map(|(_, n)| n.clone());
+                        }
+                        Response::Monitors { monitors }
+                    }
                     Query::Workspaces => Response::Workspaces {
                         workspaces: state.snapshot_workspaces(),
                     },

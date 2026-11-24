@@ -51,6 +51,10 @@ pub struct WorkspaceSnapshot {
 pub struct MonitorSnapshot {
     /// Its index in the monitor list.
     pub index: usize,
+    /// Its name for `general.layout.monitors`, from its model and port. The daemon fills it in;
+    /// `None` for a monitor Windows can't name.
+    #[serde(default)]
+    pub name: Option<String>,
     /// The whole monitor.
     pub rect: Rect,
     /// The monitor less the taskbar and other app bars.
@@ -113,6 +117,7 @@ impl State {
             .enumerate()
             .map(|(i, m)| MonitorSnapshot {
                 index: i,
+                name: None,
                 rect: m.info.rect,
                 work_area: m.info.work_area,
                 workspace: self.workspaces.get(&m.workspace).map_or(0, |w| w.label),

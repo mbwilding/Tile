@@ -78,8 +78,9 @@ fn print_human(response: &Response) {
         Response::Monitors { monitors } => {
             for m in monitors {
                 let focus = if m.focused { " (focused)" } else { "" };
+                let name = m.name.as_deref().unwrap_or("-");
                 println!(
-                    "monitor {}: {}x{} at {},{} workspace {}{focus}",
+                    "monitor {} ({name}): {}x{} at {},{} workspace {}{focus}",
                     m.index, m.rect.w, m.rect.h, m.rect.x, m.rect.y, m.workspace
                 );
             }

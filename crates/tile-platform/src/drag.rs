@@ -88,7 +88,10 @@ impl Dragger {
             return Decision::Pass;
         };
         let raw = hwnd.ptr() as isize;
-        if hwnd.IsZoomed() || is_shell_window(raw) {
+        if hwnd.IsZoomed()
+            || is_shell_window(raw)
+            || tile_sys::class_name(raw).is_some_and(|c| c == tile_shell::backdrop::CLASS)
+        {
             return Decision::Pass;
         }
         let Ok(outer) = hwnd.GetWindowRect() else {

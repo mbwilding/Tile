@@ -240,6 +240,11 @@ impl State {
         self.sync()
     }
 
+    /// The id of every monitor, in the order of the monitor list.
+    pub fn monitor_ids(&self) -> Vec<MonitorId> {
+        self.monitors.iter().map(|m| m.info.id).collect()
+    }
+
     fn monitor_index(&self, id: MonitorId) -> Option<usize> {
         self.monitors.iter().position(|m| m.info.id == id)
     }

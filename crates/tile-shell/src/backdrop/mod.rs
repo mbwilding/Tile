@@ -36,7 +36,8 @@ pub use fit::Fill;
 
 use crate::thread::{MessageThread, Pump, WindowClass};
 
-const CLASS: &str = "tile-backdrop";
+/// The window class of the backdrop windows.
+pub const CLASS: &str = "tile-backdrop";
 const WM_SYNC: u32 = WM_APP;
 
 /// A monitor's rectangle: left, top, width and height in pixels.
