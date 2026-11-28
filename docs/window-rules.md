@@ -36,10 +36,14 @@ whole monitor. A window counts as a game when its program:
 
 - was started by a game store or launcher still running: Steam, Battle.net, GOG Galaxy, the Epic
   Games Launcher, the EA app, Ubisoft Connect, the Riot Client, Amazon Games, itch, Playnite or
-  Heroic. The launcher's own windows (its library, its browser helpers) aren't games;
+  Heroic;
 - is installed in a store's library: Steam's `steamapps\common`, a game the Epic Games Launcher or
   GOG Galaxy installed, `GOG Games`, `XboxGames` or `EA Games`; or
 - is one Windows itself has recognised as a game (for Game Bar and Game Mode).
+
+The launchers themselves are always tiled: their own windows (the library, the store, their
+browser helpers and sign-in windows) are never games, even when another launcher started them,
+like the EA app opened by Steam.
 
 A rule with `float` for a game's window manages it anyway (`float: false` tiles it, `float: true`
 floats it), for a program that is wrongly taken for a game. Tile finds the games when their

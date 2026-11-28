@@ -28,6 +28,34 @@ const LAUNCHERS: &[&str] = &[
     "heroic.exe",
 ];
 
+/// The launchers' own helper programs (browser views, updaters, sign-in windows), by program name
+/// in lower case. Like the launchers themselves, these are never games.
+const HELPERS: &[&str] = &[
+    "steamwebhelper.exe",
+    "battle.net launcher.exe",
+    "agent.exe",
+    "epicwebhelper.exe",
+    "unrealcefsubprocess.exe",
+    "galaxyclient helper.exe",
+    "ealauncher.exe",
+    "eabackgroundservice.exe",
+    "qtwebengineprocess.exe",
+    "uplaywebcore.exe",
+    "upc_launcher.exe",
+    "riotclientux.exe",
+    "riotclientuxrender.exe",
+    "leagueclient.exe",
+    "leagueclientux.exe",
+    "leagueclientuxrender.exe",
+    "cefsharp.browsersubprocess.exe",
+];
+
+/// Build folders a launcher's program may sit in, below the folder that holds all of its own
+/// programs, like Epic's `Launcher\Portal\Binaries\Win64`.
+const BUILD_FOLDERS: &[&str] = &[
+    "bin", "binaries", "win64", "win32", "x64", "x86", "portal", "engine",
+];
+
 /// Folders, in lower case, that only stores install games into.
 const LIBRARIES: &[&str] = &[
     r"\steamapps\common\",
@@ -76,6 +104,9 @@ impl Games {
             self.seen.clear();
         }
         let path = path.to_lowercase();
+        if is_launcher(&path) {
+            return false;
+        }
         if let Some(&game) = self.seen.get(&(pid, path.clone())) {
             return game;
         }
@@ -89,6 +120,25 @@ impl Games {
         self.seen.insert((pid, path), game);
         game
     }
+}
+
+/// Whether a lower case program path is a launcher or one of its helpers.
+fn is_launcher(path: &str) -> bool {
+    let name = path.rsplit(['\\', '/']).next().unwrap_or(path);
+    LAUNCHERS.contains(&name) || HELPERS.contains(&name)
+}
+
+/// The folder holding a launcher's own programs, from its program's lower case path: its folder,
+/// less any build folders it sits in.
+fn launcher_root(launcher: &str) -> Option<String> {
+    let mut dir = Path::new(launcher).parent()?;
+    while let Some(name) = dir.file_name().and_then(|n| n.to_str())
+        && BUILD_FOLDERS.contains(&name)
+        && let Some(up) = dir.parent()
+    {
+        dir = up;
+    }
+    folder(&dir.to_string_lossy())
 }
 
 /// Whether a lower case path is in a folder only stores install games into.
@@ -137,11 +187,9 @@ fn launched_by_store(pid: u32, path: &str) -> bool {
             return false;
         }
         if LAUNCHERS.contains(&name.as_str()) {
-            let launcher = process_path(parent);
-            let dir = Path::new(&launcher)
-                .parent()
-                .and_then(|d| folder(&d.to_string_lossy()));
-            return !dir.is_some_and(|dir| launcher_own(path, &dir));
+            // A launcher whose folder can't be read can't say what is its own: not a game.
+            return launcher_root(&process_path(parent).to_lowercase())
+                .is_some_and(|root| !launcher_own(path, &root));
         }
         current = parent;
     }
@@ -252,6 +300,37 @@ mod tests {
             r"c:\program files (x86)\world of warcraft\_retail_\wow.exe",
             r"c:\program files (x86)\battle.net\"
         ));
+    }
+
+    #[test]
+    fn launchers_and_their_helpers_are_never_games() {
+        assert!(is_launcher(r"c:\program files (x86)\steam\steam.exe"));
+        assert!(is_launcher(
+            r"c:\program files\electronic arts\ea desktop\ea desktop\eadesktop.exe"
+        ));
+        assert!(is_launcher(
+            r"c:\riot games\league of legends\leagueclient.exe"
+        ));
+        assert!(!is_launcher(
+            r"c:\program files (x86)\world of warcraft\_retail_\wow.exe"
+        ));
+    }
+
+    #[test]
+    fn finds_a_launchers_root_past_its_build_folders() {
+        let epic = launcher_root(
+            r"c:\program files (x86)\epic games\launcher\portal\binaries\win64\epicgameslauncher.exe",
+        )
+        .unwrap();
+        assert_eq!(epic, r"c:\program files (x86)\epic games\launcher\");
+        assert!(launcher_own(
+            r"c:\program files (x86)\epic games\launcher\engine\binaries\win64\epicwebhelper.exe",
+            &epic
+        ));
+        assert_eq!(
+            launcher_root(r"c:\program files (x86)\steam\steam.exe").as_deref(),
+            Some(r"c:\program files (x86)\steam\")
+        );
     }
 
     #[test]
