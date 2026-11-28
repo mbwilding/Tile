@@ -613,6 +613,18 @@ fn fullscreen_toggles_off() {
 }
 
 #[test]
+fn a_maximised_window_is_fullscreen_until_restored() {
+    let mut s = opened(1, &[W, X]);
+    let effects = s.set_fullscreen(W, true);
+    assert!(s.is_fullscreen(W));
+    assert!(effects.contains(&Effect::Focus(W)));
+    let effects = s.set_fullscreen(W, false);
+    assert!(!s.is_fullscreen(W));
+    assert!(placed(&effects, X).is_some());
+    assert!(s.set_fullscreen(X, false).is_empty());
+}
+
+#[test]
 fn focus_moves_between_floating_windows() {
     let mut s = state(1);
     float(&mut s, W);

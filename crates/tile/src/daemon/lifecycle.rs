@@ -26,6 +26,9 @@ impl Daemon {
             if std::mem::take(&mut tracked.clipped) {
                 self.windows.unclip(*id);
             }
+            if std::mem::take(&mut tracked.squared) {
+                self.windows.set_square(*id, false);
+            }
         }
     }
 

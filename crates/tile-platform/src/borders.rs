@@ -296,9 +296,15 @@ impl Overlay {
         let origin = w::POINT::with(ring.frame.x - thickness, ring.frame.y - thickness);
         let size = w::SIZE::with(ring.frame.w + 2 * thickness, ring.frame.h + 2 * thickness);
         let look = (size, ring.color, thickness, radius);
-        let Some(target) = tile_sys::hwnd(ring.key) else {
-            self.hwnd.ShowWindow(co::SW::HIDE);
-            self.drawn = None;
+        // A maximised or fullscreen window has square corners, which the ring's rounded inside
+        // would draw over, and no edge on screen to frame.
+        let target = tile_sys::hwnd(ring.key)
+            .filter(|target| !target.IsZoomed() && !covers_monitor(target, ring.frame));
+        let Some(target) = target else {
+            if self.drawn.take().is_some() {
+                self.hwnd.ShowWindow(co::SW::HIDE);
+                self.changes += 1;
+            }
             return Ok(());
         };
         if self.drawn == Some(look) {
@@ -355,6 +361,20 @@ impl Overlay {
         self.changes += 1;
         Ok(())
     }
+}
+
+/// Whether `frame`, the window's, covers the whole monitor it is on.
+fn covers_monitor(target: &w::HWND, frame: Rect) -> bool {
+    target
+        .MonitorFromWindow(co::MONITOR::DEFAULTTONEAREST)
+        .GetMonitorInfo()
+        .is_ok_and(|info| {
+            let m = info.rcMonitor;
+            frame.x <= m.left
+                && frame.y <= m.top
+                && frame.right() >= m.right
+                && frame.bottom() >= m.bottom
+        })
 }
 
 fn run(requests: mpsc::Receiver<Request>, mailbox: Mailbox<Request>, wake: mpsc::Receiver<()>) {

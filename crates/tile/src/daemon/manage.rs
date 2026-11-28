@@ -91,6 +91,10 @@ impl Daemon {
         if tracked.clipped && alive {
             self.windows.unclip(id);
         }
+        if tracked.squared && alive {
+            self.windows.set_square(id, false);
+            self.windows.set_border(id, None);
+        }
         if self.desktops.is_hidden(id) && alive {
             self.windows.show(id);
         }

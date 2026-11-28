@@ -35,6 +35,19 @@ starts again from the windows that are open.
 
 The same switches and Open config are also buttons in the [launcher's bar](launcher.md#tile-buttons).
 
+## Maximising
+
+Maximising a managed window (double-clicking its title bar, or its maximise button) makes it its
+workspace's fullscreen window, as the `fullscreen` dispatcher does, and Windows keeps it maximised
+over its monitor's work area. Restoring it ends that and puts it back in its tile. Tile never moves
+a window while it is maximised: a maximised window draws past its edges, which would show inside a
+tile, so a window Tile has to place (after `fullscreen` again, say) is restored first. Its border
+ring is hidden while it is maximised.
+
+A window made fullscreen with the `fullscreen` dispatcher (`Win+O`) isn't maximised: Tile covers
+its monitor with it, squares its corners and takes away its border and ring, so it reaches every
+edge. Its corners and border come back when it leaves fullscreen.
+
 ## Games
 
 Tile leaves games alone by default (`general.ignore_games`), so a fullscreen game isn't tiled and

@@ -172,6 +172,37 @@ impl State {
         self.windows.get(&id).is_some_and(|m| m.floating)
     }
 
+    /// Whether `id` is its workspace's fullscreen window.
+    pub fn is_fullscreen(&self, id: WindowId) -> bool {
+        self.windows
+            .get(&id)
+            .and_then(|m| self.workspaces.get(&m.workspace))
+            .is_some_and(|ws| ws.fullscreen == Some(id))
+    }
+
+    /// Makes `id` its workspace's fullscreen window, or ends that, as when the window is
+    /// maximised or restored outside Tile.
+    pub fn set_fullscreen(&mut self, id: WindowId, on: bool) -> Vec<Effect> {
+        let Some(n) = self.windows.get(&id).map(|m| m.workspace) else {
+            return Vec::new();
+        };
+        let Some(ws) = self.workspaces.get_mut(&n) else {
+            return Vec::new();
+        };
+        if on {
+            ws.fullscreen = Some(id);
+        } else if ws.fullscreen == Some(id) {
+            ws.fullscreen = None;
+        } else {
+            return Vec::new();
+        }
+        let mut effects = self.sync();
+        if on {
+            effects.push(Effect::Focus(id));
+        }
+        effects
+    }
+
     /// Updates the title, class and program of `id`.
     pub fn set_info(&mut self, id: WindowId, info: WindowInfo) {
         if let Some(m) = self.windows.get_mut(&id) {

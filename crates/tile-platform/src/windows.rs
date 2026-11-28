@@ -418,8 +418,10 @@ impl Windows {
             handles, insets, ..
         } = self;
         let hwnd = handles.get(&id).ok_or(PlaceError::Gone)?;
+        // Restored first and at once: a restore still on its way would land after the move and
+        // put the window back where it was before it was maximised.
         if hwnd.IsZoomed() {
-            let _ = hwnd.ShowWindowAsync(co::SW::RESTORE);
+            hwnd.ShowWindow(co::SW::SHOWNOACTIVATE);
         }
         let insets = measure_insets(insets, id, hwnd);
         let how = Placement {
@@ -484,6 +486,19 @@ impl Windows {
                 | co::SWP::NOSENDCHANGING
                 | co::SWP::SHOWWINDOW,
         );
+    }
+
+    /// Whether the window is maximised; `None` while it is minimised or unknown.
+    pub fn is_maximized(&self, id: WindowId) -> Option<bool> {
+        let hwnd = self.handles.get(&id)?;
+        (!hwnd.IsIconic()).then(|| hwnd.IsZoomed())
+    }
+
+    /// Takes a maximised window back to its normal size, without activating it.
+    pub fn unmaximize(&self, id: WindowId) {
+        if let Some(hwnd) = self.handles.get(&id) {
+            hwnd.ShowWindow(co::SW::SHOWNOACTIVATE);
+        }
     }
 
     /// Shows the window without activating it. Returns at once.
@@ -551,6 +566,21 @@ impl Windows {
         if let Err(e) = hwnd.DwmSetWindowAttribute(w::DwmAttr::BorderColor(border_colorref(color)))
         {
             tracing::trace!("border color not supported: {e}");
+        }
+    }
+
+    /// Squares the window's corners, or gives it Windows' own back (Windows 11).
+    pub fn set_square(&self, id: WindowId, square: bool) {
+        let Some(hwnd) = self.handles.get(&id) else {
+            return;
+        };
+        let corners = if square {
+            co::DWMWCP::DONOTROUND
+        } else {
+            co::DWMWCP::DEFAULT
+        };
+        if let Err(e) = hwnd.DwmSetWindowAttribute(w::DwmAttr::WindowCornerPreference(corners)) {
+            tracing::trace!("corner preference not supported: {e}");
         }
     }
 

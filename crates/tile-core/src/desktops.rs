@@ -116,6 +116,11 @@ impl Desktops {
         self.owner_ref(id).is_some_and(|s| s.is_floating(id))
     }
 
+    /// Whether `id` is its workspace's fullscreen window.
+    pub fn is_fullscreen(&self, id: WindowId) -> bool {
+        self.owner_ref(id).is_some_and(|s| s.is_fullscreen(id))
+    }
+
     /// Runs `f` against the state that manages `id`.
     pub fn with_owner(
         &mut self,

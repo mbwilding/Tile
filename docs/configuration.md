@@ -40,7 +40,7 @@ or contains `: ` or ` #`, and around numbers meant as text (`"2"`).
 | `layout.default` | `master` | Layout of new workspaces: `dwindle`, `master`, `monocle`, `scrolling` or `even`. Changing it moves workspaces still on the old default to the new one. See [layouts](layouts.md). |
 | `layout.monitors` | `{}` | The layout last used on each monitor, which new workspaces there start with instead. Tile keeps it up to date; see [`layout.monitors`](#generallayoutmonitors). |
 | `borders` | `true` | Colour the window border to show focus (Windows 11). |
-| `border_width` | `3` | Border thickness in pixels at 100% scaling. `1` is Windows' own border; wider is drawn by Tile as a smooth ring outside the window, so it needs a gap at least as wide (`gaps_in`, `gaps_out`) to stay clear of its neighbours. It follows the window and stacks just above it. |
+| `border_width` | `3` | Border thickness in pixels at 100% scaling. `1` is Windows' own border; wider is drawn by Tile as a smooth ring outside the window, so it needs a gap at least as wide (`gaps_in`, `gaps_out`) to stay clear of its neighbours. It follows the window and stacks just above it, and is hidden while the window is maximised or fills its monitor, whose corners are square. |
 | `border_active` | `theme.accent` | Border colour of the focused window. |
 | `border_inactive` | `theme.inactive` | Border colour of every other tiled window. |
 | `focus_new_windows` | `true` | Focus a window when it opens. |

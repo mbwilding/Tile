@@ -166,6 +166,18 @@ impl Daemon {
         if self.is_moving(id) {
             return Ok(());
         }
+        // A maximised window draws its edges past its rect, so moving one into a tile shows them;
+        // Windows keeps one the user maximised where it belongs while Tile has it fullscreen.
+        if self.windows.is_maximized(id) == Some(true) {
+            if self.tracked.get(&id).is_some_and(|t| t.maximized) && self.desktops.is_fullscreen(id)
+            {
+                return Ok(());
+            }
+            tracing::info!("restoring maximised {id:?} to place it");
+            self.track(id).maximized = false;
+            self.windows.unmaximize(id);
+        }
+        self.square_fullscreen(id);
         let tracked = self.track(id);
         // A cut that is no longer wanted is lifted by clipping to the window itself.
         let clip_now = clip.or_else(|| tracked.clipped.then_some(UNCLIPPED));
@@ -354,7 +366,11 @@ impl Daemon {
             .desktops
             .managed()
             .into_iter()
-            .filter(|id| self.desktops.is_current(*id) && !self.desktops.is_hidden(*id))
+            .filter(|id| {
+                self.desktops.is_current(*id)
+                    && !self.desktops.is_hidden(*id)
+                    && !self.desktops.is_fullscreen(*id)
+            })
             .filter_map(|id| {
                 let frame = self.windows.frame_rect(id)?;
                 let cut = self.tracked.get(&id).is_some_and(|t| t.clipped);
@@ -502,10 +518,30 @@ impl Daemon {
         self.bordered = None;
     }
 
-    /// Sets a window's own border, or takes it away for a window that is cut to its monitor:
-    /// Tile's ring is drawn instead, which can be cut too.
+    /// A fullscreen window has square corners and no border, so it covers its monitor to the
+    /// edges; it gets Windows' own corners and Tile's border back when that ends.
+    pub(super) fn square_fullscreen(&mut self, id: WindowId) {
+        let fullscreen = self.desktops.is_fullscreen(id);
+        if self.tracked.get(&id).is_some_and(|t| t.squared) == fullscreen {
+            return;
+        }
+        self.track(id).squared = fullscreen;
+        self.windows.set_square(id, fullscreen);
+        let color = self.loaded.config.general.borders.then(|| {
+            if self.desktops.current_ref().focused() == Some(id) {
+                self.loaded.config.border_active()
+            } else {
+                self.loaded.config.border_inactive()
+            }
+        });
+        self.paint_border(id, color);
+    }
+
+    /// Sets a window's own border, or takes it away for a window that is cut to its monitor or
+    /// fullscreen: Tile's ring is drawn instead of the first, which can be cut too.
     pub(super) fn paint_border(&self, id: WindowId, color: Option<tile_config::Color>) {
-        if color.is_some() && self.tracked.get(&id).is_some_and(|t| t.clipped) {
+        let tracked = self.tracked.get(&id);
+        if color.is_some() && tracked.is_some_and(|t| t.clipped || t.squared) {
             self.windows.hide_border(id);
         } else {
             self.windows.set_border(id, color);

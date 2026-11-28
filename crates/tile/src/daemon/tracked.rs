@@ -58,6 +58,10 @@ pub(super) struct Tracked {
     pub(super) tween: Option<Tween>,
     /// The user is dragging or resizing it with the mouse.
     pub(super) moving: bool,
+    /// The user maximised it, which Tile shows as its workspace's fullscreen window.
+    pub(super) maximized: bool,
+    /// Its corners are squared and its border taken away while it is fullscreen.
+    pub(super) squared: bool,
     /// While moving: its edge has been dragged, so the others have been following it.
     pub(super) resizing: bool,
     /// Shows we caused, whose events are still to come.

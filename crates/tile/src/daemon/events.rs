@@ -116,7 +116,13 @@ impl Daemon {
                 }
             }
             WinEvent::MoveSizeEnd(id) => {
-                if self.is_moving(id) {
+                // A double click on the title bar maximises: that isn't a move.
+                if self.is_moving(id) && self.windows.is_maximized(id) == Some(true) {
+                    let tracked = self.track(id);
+                    tracked.moving = false;
+                    tracked.resizing = false;
+                    self.check_maximized(id);
+                } else if self.is_moving(id) {
                     let tracked = self.track(id);
                     tracked.moving = false;
                     tracked.placed = None;
@@ -152,10 +158,38 @@ impl Daemon {
                 if self.is_moving(id) {
                     self.follow_resize(id);
                 } else {
+                    self.check_maximized(id);
                     self.enforce_size(id);
                 }
             }
         }
+    }
+
+    /// Follows the user maximising or restoring a managed window: maximised, it becomes its
+    /// workspace's fullscreen window, which restoring it ends.
+    pub(super) fn check_maximized(&mut self, id: WindowId) {
+        if !self.desktops.is_managed(id) {
+            return;
+        }
+        let Some(maximized) = self.windows.is_maximized(id) else {
+            return;
+        };
+        if self.tracked.get(&id).is_some_and(|t| t.maximized) == maximized {
+            return;
+        }
+        tracing::info!(
+            "{id:?} {:?} {}",
+            self.windows.info(id).map(|i| i.exe),
+            if maximized { "maximised" } else { "restored" }
+        );
+        let tracked = self.track(id);
+        tracked.maximized = maximized;
+        tracked.placed = None;
+        tracked.tween = None;
+        let effects = self
+            .desktops
+            .with_owner(id, |s| s.set_fullscreen(id, maximized));
+        self.apply(effects);
     }
 
     /// While an edge of a tiled window is dragged, fits the other windows around it as it goes,
@@ -195,6 +229,7 @@ impl Daemon {
             return;
         };
         if tracked.moving
+            || tracked.maximized
             || tracked.tween.is_some()
             || self.desktops.is_hidden(id)
             || self.desktops.is_floating(id)
