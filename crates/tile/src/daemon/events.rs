@@ -8,7 +8,9 @@ use tile_platform::{
 use tokio::time::Instant;
 
 use super::{DEFOCUS_GRACE, Daemon, FORCE_GRACE, apply::Motion, on_other_desktop};
-use crate::{launch, paths, remap};
+use tile_launcher::system::Features;
+
+use crate::{launch, logging, paths, remap};
 
 impl Daemon {
     pub(super) fn on_foreground(&mut self, id: WindowId) {
@@ -262,13 +264,7 @@ impl Daemon {
             TrayEvent::ToggleRemap => self.set_remap_paused(!self.remap_paused),
             TrayEvent::ToggleShell => self.toggle_shell(),
             TrayEvent::ToggleLogging => self.toggle_logging(),
-            // If the config file couldn't be created, open its folder instead.
-            TrayEvent::OpenConfig => {
-                if let Err(e) = tile_config::create_if_missing(&self.config_path) {
-                    tracing::warn!("could not create {}: {e}", self.config_path.display());
-                }
-                launch::open(&self.config_path);
-            }
+            TrayEvent::OpenConfig => self.open_config(),
             TrayEvent::OpenLogs => {
                 // Nothing may have been logged yet.
                 let _ = std::fs::create_dir_all(paths::log_dir());
@@ -290,6 +286,23 @@ impl Daemon {
                 self.show_cursor();
             }
         }
+    }
+
+    pub(super) fn open_config(&self) {
+        if let Err(e) = tile_config::create_if_missing(&self.config_path) {
+            tracing::warn!("could not create {}: {e}", self.config_path.display());
+        }
+        launch::open(&self.config_path);
+    }
+
+    /// Shows the tray's switches in the launcher's bar too.
+    pub(super) fn sync_features(&self) {
+        self.launcher.set_features(Features {
+            tile: !self.paused,
+            remap: !self.remap_paused,
+            shell: self.shell_wanted(),
+            log: logging::enabled(),
+        });
     }
 
     pub(super) fn on_ipc(&mut self, incoming: Incoming) {

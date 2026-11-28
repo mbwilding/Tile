@@ -463,6 +463,9 @@ pub struct General {
     pub focus_new_windows: bool,
     /// Keep title bars on tiled windows.
     pub decorations: bool,
+    /// Leave games alone: programs started by a game store or launcher (Steam, Battle.net, GOG,
+    /// Epic and the like), installed in a store's library, or that Windows knows as games.
+    pub ignore_games: bool,
     /// Disable Windows' Win+L lock shortcut while Tile runs (on by default), so it can be bound.
     /// Use the `lock` dispatcher to lock instead. Restored on exit, even after a crash.
     pub override_win_l: bool,
@@ -490,6 +493,7 @@ impl Default for General {
             border_inactive: None,
             focus_new_windows: true,
             decorations: false,
+            ignore_games: true,
             override_win_l: true,
             disable_click_to_do: true,
             disable_start_menu: false,

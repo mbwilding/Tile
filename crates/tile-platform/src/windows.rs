@@ -27,6 +27,10 @@ pub struct Discovered {
     pub floating_hint: bool,
     /// The visible frame, without the invisible resize borders.
     pub rect: Rect,
+    /// Its process.
+    pub pid: u32,
+    /// Its program's full path, empty if it can't be read.
+    pub path: String,
 }
 
 /// Why [`Windows::place`] couldn't move a window.
@@ -75,25 +79,33 @@ fn is_cloaked(hwnd: &w::HWND) -> bool {
     )
 }
 
-fn process_name(pid: u32) -> String {
+/// The full path of a process's program, empty if it can't be read.
+pub(crate) fn process_path(pid: u32) -> String {
     w::HPROCESS::OpenProcess(co::PROCESS::QUERY_LIMITED_INFORMATION, false, pid)
         .and_then(|p| p.QueryFullProcessImageName(co::PROCESS_NAME::WIN32))
-        .ok()
-        .and_then(|path| {
-            Path::new(&path)
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-        })
         .unwrap_or_default()
 }
 
-fn info_of(hwnd: &w::HWND) -> WindowInfo {
+fn file_name(path: &str) -> String {
+    Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+fn info_with_path(hwnd: &w::HWND) -> (WindowInfo, u32, String) {
     let (_, pid) = hwnd.GetWindowThreadProcessId();
-    WindowInfo {
+    let path = process_path(pid);
+    let info = WindowInfo {
         title: hwnd.GetWindowText().unwrap_or_default(),
         class: hwnd.GetClassName().unwrap_or_default(),
-        exe: process_name(pid),
-    }
+        exe: file_name(&path),
+    };
+    (info, pid, path)
+}
+
+fn info_of(hwnd: &w::HWND) -> WindowInfo {
+    info_with_path(hwnd).0
 }
 
 /// Applies the manageability rules (visible, uncloaked, top-level, activatable, titled).
@@ -118,7 +130,7 @@ fn examine(hwnd: &w::HWND, own_pid: u32) -> Option<Discovered> {
     if pid == own_pid {
         return None;
     }
-    let info = info_of(hwnd);
+    let (info, pid, path) = info_with_path(hwnd);
     if info.title.is_empty() {
         return None;
     }
@@ -127,6 +139,8 @@ fn examine(hwnd: &w::HWND, own_pid: u32) -> Option<Discovered> {
         info,
         floating_hint: owned || !has(style, co::WS::THICKFRAME.raw()),
         rect: frame_of(hwnd)?,
+        pid,
+        path,
     })
 }
 

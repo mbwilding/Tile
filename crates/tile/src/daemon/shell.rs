@@ -32,6 +32,7 @@ impl Daemon {
         self.shell_on = on;
         self.register_shell();
         self.tray.set_shell(self.shell_wanted());
+        self.sync_features();
         tracing::info!("shell mode {}", if on { "on" } else { "off" });
         self.install_binds();
         self.sync_shell();

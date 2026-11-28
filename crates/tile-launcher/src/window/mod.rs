@@ -42,7 +42,7 @@ use self::{
 use crate::{
     search::App,
     status,
-    system::{self, Action, Group},
+    system::{self, Action, Feature, Features, Group},
 };
 
 /// What the launcher asks the daemon to do.
@@ -67,6 +67,10 @@ pub enum LauncherEvent {
     },
     /// Carry out a system item's action.
     System(Action),
+    /// Flip one of Tile's switches, like its tray item.
+    Toggle(Feature),
+    /// Open Tile's config file, like the tray's Config item.
+    OpenConfig,
     /// The launcher is about to close itself (not because focus went elsewhere), so Windows is
     /// about to hand focus to some other window.
     Closing,
@@ -88,6 +92,7 @@ enum Request {
     Settings(Box<LauncherSettings>),
     Apps(Vec<App>),
     System(system::Status),
+    Features(Features),
     Quit,
 }
 
@@ -117,6 +122,11 @@ impl Launcher {
     /// Applies new settings, to the open launcher too.
     pub fn set_settings(&self, settings: LauncherSettings) {
         self.0.send(Request::Settings(Box::new(settings)));
+    }
+
+    /// Shows which of Tile's switches are on, in the bar.
+    pub fn set_features(&self, features: Features) {
+        self.0.send(Request::Features(features));
     }
 
     /// Closes the window and stops the thread.
@@ -406,6 +416,11 @@ fn run(
                             changed = true;
                         }
                     }
+                    Request::Features(features) => {
+                        let mut s = state.borrow_mut();
+                        changed |= features != s.features;
+                        s.features = features;
+                    }
                     Request::Quit => {
                         resources.borrow_mut().icons.clear();
                         w::PostQuitMessage(0);
@@ -628,7 +643,7 @@ fn run(
         let refresh_status = refresh_status.clone();
         move |index: usize, right: bool| {
             let mut s = state.borrow_mut();
-            let power = match BAR_BUTTONS[index].1 {
+            let event = match BAR_BUTTONS[index].1 {
                 BarAction::Panel(group) if !right => {
                     // A left click flips the switch; what is shown follows at once.
                     if let Some(action) = group.toggle(&s.status) {
@@ -653,12 +668,22 @@ fn run(
                     refresh_status();
                     return;
                 }
-                BarAction::Power(power) => power,
+                BarAction::Feature(feature) => {
+                    // The launcher stays open; the switch shows the change at once.
+                    s.features.flip(feature);
+                    let events = s.events.clone();
+                    drop(s);
+                    let _ = events.send(LauncherEvent::Toggle(feature));
+                    redraw(wnd.hwnd(), false);
+                    return;
+                }
+                BarAction::Config => LauncherEvent::OpenConfig,
+                BarAction::Power(power) => LauncherEvent::System(Action::Power(power)),
             };
             let events = s.events.clone();
             drop(s);
             hide();
-            let _ = events.send(LauncherEvent::System(Action::Power(power)));
+            let _ = events.send(event);
         }
     };
 
@@ -759,6 +784,21 @@ fn run(
         }
     });
 
+    wnd.on().wm(co::WM::MOUSELEAVE, {
+        let (wnd, state) = (wnd.clone(), state.clone());
+        move |_| {
+            let mut s = state.borrow_mut();
+            let changed = s.tray_hover.is_some() || s.bar_hover.is_some();
+            s.tray_hover = None;
+            s.bar_hover = None;
+            drop(s);
+            if changed {
+                redraw(wnd.hwnd(), false);
+            }
+            Ok(0)
+        }
+    });
+
     wnd.on().wm_mouse_move({
         let (wnd, state) = (wnd.clone(), state.clone());
         move |p| {
@@ -767,6 +807,13 @@ fn run(
                 return Ok(());
             };
             let at = (p.coords.x, p.coords.y);
+            // So the hover and its tip go when the pointer leaves the window.
+            if let Some(hwnd) = tile_sys::hwnd(wnd.hwnd().ptr() as isize) {
+                let mut track = w::TRACKMOUSEEVENT::default();
+                track.dwFlags = co::TME::LEAVE;
+                track.hwndTrack = hwnd;
+                let _ = w::TrackMouseEvent(&mut track);
+            }
             // Windows sends a move when the window opens under a still pointer; only real
             // moves select.
             match s.mouse {

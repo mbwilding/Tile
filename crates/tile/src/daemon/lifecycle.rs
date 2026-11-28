@@ -195,6 +195,7 @@ impl Daemon {
         logging::set_enabled(on);
         self.save_switches(|s| s.log = on);
         self.tray.set_logging(on);
+        self.sync_features();
     }
 
     /// `togglepause`: pauses the window manager and the remapper, or resumes both if both are
@@ -208,6 +209,7 @@ impl Daemon {
     pub(super) fn set_remap_paused(&mut self, paused: bool) {
         self.remap_paused = paused;
         self.tray.set_remap_paused(paused);
+        self.sync_features();
         self.save_switches(|s| s.remap = !paused);
         if let Some(remap) = &self.remap {
             remap.send(remap::Command::Pause(paused));
@@ -220,6 +222,7 @@ impl Daemon {
         self.paused = paused;
         self.hotkeys.set_paused(paused || !self.tiling);
         self.tray.set_tile_paused(paused);
+        self.sync_features();
         self.save_switches(|s| s.tile = !paused);
         self.update_cursor();
         tracing::info!("tiling {}", if paused { "paused" } else { "resumed" });

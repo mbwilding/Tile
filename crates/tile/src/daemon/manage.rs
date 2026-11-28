@@ -36,7 +36,11 @@ impl Daemon {
     /// false for windows that already existed (startup / resume), which must not steal focus.
     pub(super) fn manage(&mut self, found: Discovered, opened: bool) -> Vec<Effect> {
         let outcome = self.loaded.rules.resolve(&found.info);
-        if outcome.ignore {
+        // A rule that says how to place a game's window manages it anyway.
+        let game = self.loaded.config.general.ignore_games
+            && outcome.float.is_none()
+            && self.games.is_game(found.pid, &found.path);
+        if outcome.ignore || game {
             self.windows.forget(found.id);
             self.ignored.insert(found.id);
             return Vec::new();

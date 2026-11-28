@@ -5,7 +5,7 @@ use tile_config::{Launcher as Config, SearchPosition};
 use tile_platform::scale;
 use winsafe as w;
 
-use crate::system::{Group, Power};
+use crate::system::{Feature, Features, Group, Power, Status};
 
 /// Space inside the window's edges, and inside the search box and rows.
 const PAD: i32 = 12;
@@ -37,11 +37,55 @@ pub(super) enum BarAction {
     Panel(Group),
     /// Ends the session or puts the machine away.
     Power(Power),
+    /// Flips one of Tile's switches.
+    Feature(Feature),
+    /// Opens Tile's config file.
+    Config,
+}
+
+impl BarAction {
+    /// The hover tip of the button, saying whether its switch is on.
+    pub(super) fn tip(self, status: &Status, features: &Features) -> String {
+        let state = |on: bool| if on { "on" } else { "off" };
+        match self {
+            Self::Panel(group) => {
+                let switch = group
+                    .is_on(status)
+                    .map_or_else(|| "none".to_owned(), |on| state(on).to_owned());
+                format!("{}: {switch}. Right click for more", group.title())
+            }
+            Self::Feature(feature) => {
+                let name = match feature {
+                    Feature::Tile => "Tiling",
+                    Feature::Remap => "Key remapping",
+                    Feature::Shell => "Shell mode",
+                    Feature::Log => "Logging",
+                };
+                format!("{name}: {}", state(features.is_on(feature)))
+            }
+            Self::Config => "Open config".to_owned(),
+            Self::Power(power) => match power {
+                Power::Lock => "Lock",
+                Power::SwitchUser => "Switch user",
+                Power::Sleep => "Sleep",
+                Power::Hibernate => "Hibernate",
+                Power::SignOut => "Log out",
+                Power::Restart => "Restart",
+                Power::ShutDown => "Shut down",
+            }
+            .to_owned(),
+        }
+    }
 }
 
 /// The buttons of the sidebar, in reading order: an icon in Windows' icon font and what it does. The
-/// first [`QUICK_BUTTONS`] open panels, the rest are power buttons.
-pub(super) const BAR_BUTTONS: [(char, BarAction); 9] = [
+/// rows end at [`ROWS`]: Tile's own switches, the panels, then the session.
+pub(super) const BAR_BUTTONS: [(char, BarAction); 14] = [
+    ('\u{E80A}', BarAction::Feature(Feature::Tile)),
+    ('\u{E765}', BarAction::Feature(Feature::Remap)),
+    ('\u{E7F4}', BarAction::Feature(Feature::Shell)),
+    ('\u{E9D9}', BarAction::Feature(Feature::Log)),
+    ('\u{E713}', BarAction::Config),
     ('\u{E767}', BarAction::Panel(Group::Output)),
     ('\u{E720}', BarAction::Panel(Group::Input)),
     ('\u{E701}', BarAction::Panel(Group::Wifi)),
@@ -52,8 +96,10 @@ pub(super) const BAR_BUTTONS: [(char, BarAction); 9] = [
     ('\u{E777}', BarAction::Power(Power::Restart)),
     ('\u{E7E8}', BarAction::Power(Power::ShutDown)),
 ];
-/// How many of the bar's buttons open panels.
-const QUICK_BUTTONS: usize = 4;
+/// Where each row of the bar's buttons ends.
+const ROWS: [usize; 3] = [5, 9, 14];
+/// Space between a hover tip and what it is about.
+const TIP_GAP: i32 = 6;
 
 /// The pixel heights of the launcher's fonts, and of the bar they decide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -186,7 +232,10 @@ impl Layout {
         let mut buttons = [w::RECT::default(); BAR_BUTTONS.len()];
         if bar_h > 0 {
             y += gap;
-            for group in [0..QUICK_BUTTONS, QUICK_BUTTONS..BAR_BUTTONS.len()] {
+            let mut start = 0;
+            for end in ROWS {
+                let group = start..end;
+                start = end;
                 let width = group.len() as i32 * pitch - scale(BUTTON_GAP);
                 let first = side_left + (side_w - width) / 2;
                 for (k, i) in group.enumerate() {
@@ -286,6 +335,24 @@ impl Layout {
         self.strip.top + row as i32 * self.cell
     }
 
+    /// The cell of tray icon `index`, if there is one.
+    pub(super) fn tray_cell(&self, index: usize) -> Option<w::RECT> {
+        let rows = ((self.strip.bottom - self.strip.top) / self.cell.max(1)) as usize;
+        (0..rows).find_map(|row| {
+            let (icons, start) = self.tray_row(row);
+            icons.contains(&index).then(|| {
+                let left = start + (index - icons.start) as i32 * self.cell;
+                let top = self.tray_top(row);
+                w::RECT {
+                    left,
+                    top,
+                    right: left + self.cell,
+                    bottom: top + self.cell,
+                }
+            })
+        })
+    }
+
     /// The bar button at a point.
     pub(super) fn bar_button_at(&self, x: i32, y: i32) -> Option<usize> {
         self.buttons.iter().position(|b| contains(b, x, y))
@@ -321,6 +388,35 @@ pub(super) const fn sidebar_width(sizes: FontSizes, dpi: u32) -> i32 {
     let cell = scale(TRAY_ICON, dpi) + scale(TRAY_CELL_PAD, dpi);
     let column = if pitch > cell { pitch } else { cell };
     2 * scale(PAD, dpi) + SIDE_COLUMNS * column + scale(GUTTER, dpi) + scale(MAIN_MIN, dpi)
+}
+
+/// Where a hover tip of `size` goes for something at `anchor`: centred under it, or over it when
+/// there is no room below, and kept inside `client` less `pad`.
+pub(super) fn tip_rect(
+    anchor: w::RECT,
+    size: (i32, i32),
+    client: w::RECT,
+    pad: i32,
+    dpi: u32,
+) -> w::RECT {
+    let gap = scale(TIP_GAP, dpi);
+    let (width, height) = size;
+    let centre = (anchor.left + anchor.right) / 2;
+    let left = (centre - width / 2)
+        .min(client.right - pad - width)
+        .max(client.left + pad);
+    let below = anchor.bottom + gap;
+    let top = if below + height <= client.bottom - pad {
+        below
+    } else {
+        (anchor.top - gap - height).max(client.top)
+    };
+    w::RECT {
+        left,
+        top,
+        right: left + width,
+        bottom: top + height,
+    }
 }
 
 #[cfg(test)]
@@ -374,14 +470,16 @@ mod tests {
         let layout = Layout::new(&config, sizes, 96, 3, client(560, 400));
         assert_eq!(sides(layout.bar), (368, 12, 548, 42));
         assert_eq!(layout.date_top, 28);
-        assert_eq!(sides(layout.buttons[0]), (389, 50, 419, 80));
-        assert_eq!(sides(layout.buttons[3]), (497, 50, 527, 80));
-        assert_eq!(sides(layout.buttons[4]), (371, 86, 401, 116));
-        assert_eq!(sides(layout.buttons[8]), (515, 86, 545, 116));
-        assert_eq!(sides(layout.strip), (368, 124, 548, 160));
+        assert_eq!(sides(layout.buttons[0]), (371, 50, 401, 80));
+        assert_eq!(sides(layout.buttons[4]), (515, 50, 545, 80));
+        assert_eq!(sides(layout.buttons[5]), (389, 86, 419, 116));
+        assert_eq!(sides(layout.buttons[8]), (497, 86, 527, 116));
+        assert_eq!(sides(layout.buttons[9]), (371, 122, 401, 152));
+        assert_eq!(sides(layout.buttons[13]), (515, 122, 545, 152));
+        assert_eq!(sides(layout.strip), (368, 160, 548, 196));
         assert_eq!((layout.cell, layout.tray_icon), (36, 24));
         assert_eq!(layout.tray_row(0), (0..3, 404));
-        assert_eq!(layout.side_end, 160);
+        assert_eq!(layout.side_end, 196);
         assert_eq!(sides(layout.search), (12, 12, 352, 50));
         assert_eq!(sides(layout.list), (12, 58, 352, 388));
         assert_eq!((layout.row, layout.icon, layout.visible), (47, 32, 7));
@@ -433,12 +531,45 @@ mod tests {
         };
         let layout = Layout::new(&config, FontSizes::new(11, 96), 96, 3, client(560, 400));
         assert_eq!(layout.bar_button_at(520, 90), Some(8));
-        assert_eq!(layout.bar_button_at(510, 90), None);
-        assert_eq!(layout.tray_at(405, 130), Some(0));
-        assert_eq!(layout.tray_at(480, 130), Some(2));
-        assert_eq!(layout.tray_at(520, 130), None);
+        assert_eq!(layout.bar_button_at(530, 90), None);
+        assert_eq!(sides(layout.tray_cell(2).unwrap()), (476, 160, 512, 196));
+        assert!(layout.tray_cell(3).is_none());
+        assert_eq!(layout.bar_button_at(520, 130), Some(13));
+        assert_eq!(layout.tray_at(405, 166), Some(0));
+        assert_eq!(layout.tray_at(480, 166), Some(2));
+        assert_eq!(layout.tray_at(520, 166), None);
         assert_eq!(layout.row_at(0, 10, 100, 60), Some(0));
         assert_eq!(layout.row_at(2, 10, 100, 110), Some(3));
         assert_eq!(layout.row_at(0, 1, 100, 110), None);
+    }
+
+    #[test]
+    fn places_tips_under_and_inside_the_window() {
+        let window = client(560, 400);
+        let button = w::RECT {
+            left: 515,
+            top: 50,
+            right: 545,
+            bottom: 80,
+        };
+        assert_eq!(
+            sides(tip_rect(button, (100, 24), window, 12, 96)),
+            (448, 86, 548, 110)
+        );
+        let low = w::RECT {
+            top: 370,
+            bottom: 390,
+            ..button
+        };
+        assert_eq!(
+            sides(tip_rect(low, (100, 24), window, 12, 96)),
+            (448, 340, 548, 364)
+        );
+        let left = w::RECT {
+            left: 0,
+            right: 20,
+            ..button
+        };
+        assert_eq!(tip_rect(left, (100, 24), window, 12, 96).left, 12);
     }
 }

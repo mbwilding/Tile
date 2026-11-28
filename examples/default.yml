@@ -17,6 +17,7 @@ general:
   # border_inactive: "#45475a" # unset follows theme.inactive
   focus_new_windows: true
   decorations: false # keep title bars on tiled windows
+  ignore_games: true # leave games alone; see window-rules.md
   override_win_l: true # take over Win+L
   disable_click_to_do: true # switch off Click to Do
   disable_start_menu: false # Win on its own doesn't open Start

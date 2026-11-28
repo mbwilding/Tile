@@ -2,12 +2,12 @@
 
 use std::{collections::HashMap, path::PathBuf};
 
-use tile_platform::{colorref, fill_round, make_font, mix, scale, text};
+use tile_platform::{colorref, fill_round, fill_round_bordered, make_font, mix, scale, text};
 use tile_shell::{Icon, notify::IconImage};
 use winsafe::{self as w, co, guard::DeleteObjectGuard};
 
 use super::{
-    layout::{BAR_BUTTONS, BarAction, FontSizes},
+    layout::{BAR_BUTTONS, BarAction, FontSizes, tip_rect},
     state::{DEFAULT_GLYPH, RowIcon, State},
 };
 use crate::system::{Action, format_date, format_time};
@@ -170,6 +170,45 @@ pub(super) fn paint(
     dc: &w::HDC,
     client: w::RECT,
 ) -> w::SysResult<()> {
+    paint_content(s, res, dc, client)?;
+    paint_tip(s, res, dc, client)
+}
+
+/// The hover tip of the bar button or tray icon under the pointer, over everything else.
+fn paint_tip(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -> w::SysResult<()> {
+    let layout = s.layout(client);
+    let (anchor, tip) = if let Some(i) = s.bar_hover {
+        let action = BAR_BUTTONS[i].1;
+        (layout.buttons[i], action.tip(&s.status, &s.features))
+    } else if let Some(i) = s.tray_hover {
+        match (layout.tray_cell(i), s.tray.get(i)) {
+            (Some(cell), Some(item)) if !item.name.is_empty() => (cell, item.name.clone()),
+            _ => return Ok(()),
+        }
+    } else {
+        return Ok(());
+    };
+    let style = &s.settings.style;
+    let fonts = res.fonts.get(&style.font, s.font_sizes());
+    let scale = |px| scale(px, s.dpi);
+    let pad = scale(8);
+    let extent = {
+        let _font = dc.SelectObject(&*fonts.small)?;
+        dc.GetTextExtentPoint32(&tip)?
+    };
+    let size = (
+        (extent.cx + 2 * pad).min(client.right - client.left - 2 * layout.pad),
+        extent.cy + pad,
+    );
+    let bounds = tip_rect(anchor, size, client, layout.pad, s.dpi);
+    let fill = mix(style.background, style.foreground, 12);
+    let edge = mix(style.background, style.foreground, 35);
+    fill_round_bordered(dc, bounds, scale(8), fill, edge, scale(1).max(1))?;
+    let flags = co::DT::CENTER | co::DT::VCENTER | co::DT::END_ELLIPSIS;
+    text(dc, &fonts.small, style.foreground, &tip, bounds, flags)
+}
+
+fn paint_content(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -> w::SysResult<()> {
     let (config, style) = (&s.settings.config, &s.settings.style);
     let sizes = s.font_sizes();
     let fonts = res.fonts.get(&style.font, sizes);
@@ -192,13 +231,10 @@ pub(super) fn paint(
     let left = co::DT::LEFT | co::DT::VCENTER;
     let centred = co::DT::CENTER | co::DT::VCENTER;
     if s.query.text().is_empty() {
-        // A hovered tray icon's name has no room by the icons, so it takes the placeholder's.
-        let hovered = s.tray_hover.and_then(|i| s.tray.get(i));
-        let placeholder = match (hovered, s.panel) {
-            (Some(item), _) => item.name.clone(),
-            (None, Some(group)) => group.title().to_owned(),
-            (None, None) => config.placeholder_text(),
-        };
+        let placeholder = s.panel.map_or_else(
+            || config.placeholder_text(),
+            |group| group.title().to_owned(),
+        );
         // Clear of the caret, which sits at the start.
         let shifted = w::RECT {
             left: inner.left + scale(8),
@@ -276,7 +312,7 @@ pub(super) fn paint(
         }
     }
 
-    // The bar: the clock and date, and the power buttons.
+    // The bar: the clock and date, and its buttons.
     if layout.bar.bottom > layout.bar.top {
         let t = w::GetLocalTime();
         let time = format_time(t.wHour, t.wMinute, t.wSecond);
@@ -299,9 +335,10 @@ pub(super) fn paint(
             // A switch is lit while on and dim while off or missing.
             let active = match action {
                 BarAction::Panel(group) => group.is_on(&s.status) == Some(true),
-                BarAction::Power(_) => false,
+                BarAction::Feature(feature) => s.features.is_on(*feature),
+                BarAction::Power(_) | BarAction::Config => false,
             };
-            let off = matches!(action, BarAction::Panel(_)) && !active;
+            let off = matches!(action, BarAction::Panel(_) | BarAction::Feature(_)) && !active;
             let (fill, colour) = if active {
                 (style.selected, style.selected_foreground)
             } else if s.bar_hover == Some(i) {

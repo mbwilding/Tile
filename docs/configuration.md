@@ -45,6 +45,7 @@ or contains `: ` or ` #`, and around numbers meant as text (`"2"`).
 | `border_inactive` | `theme.inactive` | Border colour of every other tiled window. |
 | `focus_new_windows` | `true` | Focus a window when it opens. |
 | `decorations` | `false` | Keep title bars on tiled windows. Floating windows always keep theirs; a rule can override this per app. |
+| `ignore_games` | `true` | Leave games alone: no tiling, border or corners. See [games](window-rules.md#games). |
 | `override_win_l` | `true` | Take over Win+L so it can be bound. See [Windows integration](windows-integration.md). |
 | `disable_click_to_do` | `true` | Switch off Click to Do, whose glow shows whenever Win is held (Copilot+ PCs). |
 | `disable_start_menu` | `false` | Releasing Win on its own doesn't open the Start menu. Win combos and binds are unaffected. See [Windows integration](windows-integration.md). |
@@ -282,6 +283,7 @@ general:
   # border_inactive: "#45475a"  # unset follows theme.inactive
   focus_new_windows: true
   decorations: false            # keep title bars on tiled windows
+  ignore_games: true            # leave games alone; see window-rules.md
   override_win_l: true          # take over Win+L
   disable_click_to_do: true     # switch off Click to Do
   disable_start_menu: false     # Win on its own doesn't open Start

@@ -87,6 +87,54 @@ impl Status {
     }
 }
 
+/// One of Tile's own switches, the tray menu's items, which the launcher's bar shows too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Feature {
+    /// The window manager.
+    Tile,
+    /// The key remapper.
+    Remap,
+    /// Tile as the shell.
+    Shell,
+    /// Logging to the log file.
+    Log,
+}
+
+/// Which of Tile's switches are on, as the daemon last said.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Features {
+    /// The window manager is running.
+    pub tile: bool,
+    /// The key remapper is running.
+    pub remap: bool,
+    /// Tile is the shell.
+    pub shell: bool,
+    /// Tile logs to its log file.
+    pub log: bool,
+}
+
+impl Features {
+    /// Whether `feature` is on.
+    pub const fn is_on(&self, feature: Feature) -> bool {
+        match feature {
+            Feature::Tile => self.tile,
+            Feature::Remap => self.remap,
+            Feature::Shell => self.shell,
+            Feature::Log => self.log,
+        }
+    }
+
+    /// Flips `feature`, so the bar follows a click before the daemon confirms it.
+    pub const fn flip(&mut self, feature: Feature) {
+        match feature {
+            Feature::Tile => self.tile = !self.tile,
+            Feature::Remap => self.remap = !self.remap,
+            Feature::Shell => self.shell = !self.shell,
+            Feature::Log => self.log = !self.log,
+        }
+    }
+}
+
 /// Ending the session or putting the machine away.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Power {

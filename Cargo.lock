@@ -1061,6 +1061,7 @@ dependencies = [
 name = "tile-platform"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "tile-config",
  "tile-core",
  "tile-input",

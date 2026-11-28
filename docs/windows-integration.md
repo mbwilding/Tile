@@ -33,6 +33,17 @@ the built-in defaults. `tile check` prints the full error.
 Pausing Tile hands every window back as it was: shown, with its title bar and border. Resuming
 starts again from the windows that are open.
 
+The same switches and Open config are also buttons in the [launcher's bar](launcher.md#tile-buttons).
+
+## Games
+
+Tile leaves games alone by default (`general.ignore_games`), so a fullscreen game isn't tiled and
+gets no border ring or rounded corners. To tell a game, Tile looks up the window's process: its
+parents (`CreateToolhelp32Snapshot`) for a store or launcher such as `steam.exe`, its folder
+against the stores' libraries (Steam's `steamapps\common`, the Epic Games Launcher's manifests,
+GOG Galaxy's registry entries), and the list of games Windows recognised for Game Bar
+(`HKCU\System\GameConfigStore\Children`). See [games](window-rules.md#games).
+
 ## Win + drag
 
 Holding Win and dragging with the left button moves the window under the pointer, from anywhere

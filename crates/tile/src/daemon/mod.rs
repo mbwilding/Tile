@@ -25,9 +25,9 @@ use anyhow::{Context, bail};
 use tile_config::Loaded;
 use tile_core::{Command, Desktops, LayoutKind, MonitorId, MonitorInfo, WallpaperAction, WindowId};
 use tile_ipc::{Incoming, Response, Server};
-use tile_launcher::{Launcher, LauncherEvent, LauncherSettings};
+use tile_launcher::{Launcher, LauncherEvent, LauncherSettings, system::Feature};
 use tile_platform::{
-    Backdrop, Borders, DragEvent, HotkeyEvent, Hotkeys, Indicator, IndicatorSettings, Toast,
+    Backdrop, Borders, DragEvent, Games, HotkeyEvent, Hotkeys, Indicator, IndicatorSettings, Toast,
     ToastSettings, Tray, TrayEvent, WinDrag, WinEvent, WinEventHooks, Windows,
     desktops::{self as vd, DesktopChange},
     foreground,
@@ -159,6 +159,8 @@ struct Daemon {
     tracked: HashMap<WindowId, Tracked>,
     /// Windows excluded by rules or that we can't control (elevated).
     ignored: HashSet<WindowId>,
+    /// Which programs are games, for `general.ignore_games`.
+    games: Games,
     bordered: Option<WindowId>,
     /// The thick border rings, when `general.border_width` asks for them.
     rings: Borders,
@@ -380,6 +382,7 @@ pub async fn run(
         monitors: Vec::new(),
         tracked: HashMap::new(),
         ignored: HashSet::new(),
+        games: Games::new(),
         bordered: None,
         subscribers: Vec::new(),
         published: Published::default(),
@@ -404,6 +407,7 @@ pub async fn run(
     daemon.tray.set_logging(logging::enabled());
     daemon.tray.set_shell(daemon.shell_wanted());
     daemon.tray.set_config_error(config_error);
+    daemon.sync_features();
     // The sign-in shell follows the saved switch, so a first run with it on sets it up, and
     // one with it off puts Explorer back. Started as the shell, it leaves things as they are.
     if daemon.shell_on || !daemon.shell_forced {
@@ -532,6 +536,13 @@ impl Daemon {
                 }
             }
             LauncherEvent::System(action) => self.run_system(action),
+            LauncherEvent::Toggle(feature) => match feature {
+                Feature::Tile => self.set_paused(!self.paused),
+                Feature::Remap => self.set_remap_paused(!self.remap_paused),
+                Feature::Shell => self.toggle_shell(),
+                Feature::Log => self.toggle_logging(),
+            },
+            LauncherEvent::OpenConfig => self.open_config(),
             // Windows hands focus to a window of another monitor when the launcher closes over an
             // empty one; the focused monitor stays where it was.
             LauncherEvent::Closing => {

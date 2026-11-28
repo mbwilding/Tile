@@ -158,7 +158,7 @@ open. They wrap onto as many rows as the sidebar needs, split evenly, so a long 
 window taller rather than wider. With Explorer's taskbar running, Explorer owns the tray and there
 are none to show.
 
-- **Hover** an icon to see its name, which replaces the search box's placeholder.
+- **Hover** an icon to see its name in a tip under it.
 - **Click** it as you would on a taskbar. The launcher closes and the app opens or focuses.
 - **Right click** it for the app's own menu. The launcher stays open behind the menu and comes
   back to the front when the menu closes, unless your choice brought another window forward.
@@ -189,13 +189,29 @@ The launcher has a sidebar at its right (`bar: false` hides the bar part of it),
 box and the results beside it. At its top the bar shows the time in bold with seconds, ticking
 while the launcher is open, with the date under it; they never change to show anything else.
 Under that are icon buttons, drawn with Windows' own icons (Segoe Fluent Icons, or Segoe MDL2
-Assets on an older Windows): a row of four that open controls, then a row of five for the session.
+Assets on an older Windows): a row of five for Tile itself, a row of four that open controls,
+then a row of five for the session. Hovering a button shows a tip naming it and, for a switch,
+whether it is on.
 The tray icons ([above](#tray-icons)) follow. With neither the bar nor any tray icons there is no
 sidebar, and the search column takes the whole width.
 
+### Tile buttons
+
+The first row holds the tray menu's switches and its Config item, so they are a click away
+without the tray (which shell mode with no taskbar has nowhere to show). Like the controls below, a
+switch is lit while on and dim while off, and the launcher stays open after a click.
+
+| Button | Click |
+| --- | --- |
+| **Tile** (tiles) | pause or resume the window manager, like the tray's Tile item |
+| **Remap** (keyboard) | pause or resume the key remapper, like the tray's Remap item |
+| **Shell** (monitor) | switch [shell mode](shell.md) on or off, like the tray's Shell item |
+| **Log** (diagnostics) | log to the log file or stop, like the tray's Log item |
+| **Config** (gear) | open `config.yml`, creating it if needed, and close the launcher |
+
 ### Controls
 
-The first four buttons, a speaker, a microphone, Wi-Fi and Bluetooth, are switches that show
+The second row's four buttons, a speaker, a microphone, Wi-Fi and Bluetooth, are switches that show
 their state: lit while sound is on, the microphone is live, or the radio is on, and dim while it
 is muted or off (also dim when the machine has none). A **left click** flips the switch. A
 **right click** replaces the results with a list you can pick from, like the taskbar's quick

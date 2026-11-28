@@ -106,6 +106,8 @@ pub(super) struct State {
     pub(super) panel: Option<Group>,
     /// What the system was doing when the launcher opened.
     pub(super) status: system::Status,
+    /// Which of Tile's switches are on.
+    pub(super) features: system::Features,
     /// The system rows matching the search.
     pub(super) system: Vec<system::Entry>,
     /// While a tray icon's menu is up: the launcher stays open behind it.
@@ -140,6 +142,7 @@ impl State {
             bar_hover: None,
             panel: None,
             status: system::Status::default(),
+            features: system::Features::default(),
             system: Vec::new(),
             menu: None,
         }

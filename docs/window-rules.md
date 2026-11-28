@@ -27,3 +27,20 @@ PowerToys and ShareX. Dialogs and fixed-size windows float even without a rule.
 
 Without a `monitor` rule, windows already open at startup go to the monitor they are on, and new
 ones to the monitor under the mouse.
+
+## Games
+
+With `general.ignore_games` on (the default) Tile leaves games alone, as if a rule ignored
+them: they aren't tiled and get no border or rounded corners, so a fullscreen game keeps the
+whole monitor. A window counts as a game when its program:
+
+- was started by a game store or launcher still running: Steam, Battle.net, GOG Galaxy, the Epic
+  Games Launcher, the EA app, Ubisoft Connect, the Riot Client, Amazon Games, itch, Playnite or
+  Heroic. The launcher's own windows (its library, its browser helpers) aren't games;
+- is installed in a store's library: Steam's `steamapps\common`, a game the Epic Games Launcher or
+  GOG Galaxy installed, `GOG Games`, `XboxGames` or `EA Games`; or
+- is one Windows itself has recognised as a game (for Game Bar and Game Mode).
+
+A rule with `float` for a game's window manages it anyway (`float: false` tiles it, `float: true`
+floats it), for a program that is wrongly taken for a game. Tile finds the games when their
+windows open, so changing the setting applies to games started afterwards.
