@@ -245,8 +245,8 @@ narrow for it.
 | `Enter` | start the selected row (run a command, copy a sum, change a system item, click a tray icon found by typing) |
 | `Shift+Enter` | run the selected app as administrator, or right click the selected tray icon found by typing |
 | `Esc` | close |
-| `Up` / `Down`, `Ctrl+K` / `Ctrl+J`, `Ctrl+P` / `Ctrl+N` | select the previous / next row |
-| `Tab` / `Shift+Tab` | next / previous row |
+| `Up` / `Down`, `Ctrl+K` / `Ctrl+J`, `Ctrl+P` / `Ctrl+N` | select the previous / next row, wrapping from the last row to the first and back |
+| `Tab` / `Shift+Tab` | next / previous row, wrapping like `Down` / `Up` |
 | `Page Up` / `Page Down` | move a page |
 | `Left` / `Right`, `Ctrl+H` / `Ctrl+L` | move the caret a character |
 | `Ctrl+Left` / `Ctrl+Right` | move the caret a word |

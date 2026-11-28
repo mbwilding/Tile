@@ -714,14 +714,14 @@ fn run(
                     act(shift);
                     return Ok(());
                 }
-                co::VK::UP => s.select(selected - 1, visible),
-                co::VK::DOWN => s.select(selected + 1, visible),
-                co::VK::TAB if shift => s.select(selected - 1, visible),
-                co::VK::TAB => s.select(selected + 1, visible),
+                co::VK::UP => s.step(-1, visible),
+                co::VK::DOWN => s.step(1, visible),
+                co::VK::TAB if shift => s.step(-1, visible),
+                co::VK::TAB => s.step(1, visible),
                 co::VK::PRIOR => s.select(selected - page, visible),
                 co::VK::NEXT => s.select(selected + page, visible),
-                co::VK::CHAR_K | co::VK::CHAR_P if ctrl => s.select(selected - 1, visible),
-                co::VK::CHAR_J | co::VK::CHAR_N if ctrl => s.select(selected + 1, visible),
+                co::VK::CHAR_K | co::VK::CHAR_P if ctrl => s.step(-1, visible),
+                co::VK::CHAR_J | co::VK::CHAR_N if ctrl => s.step(1, visible),
                 co::VK::LEFT if ctrl => _ = s.query.word_left(),
                 co::VK::RIGHT if ctrl => _ = s.query.word_right(),
                 co::VK::LEFT => _ = s.query.left(),

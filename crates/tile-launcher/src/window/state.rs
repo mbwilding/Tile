@@ -332,6 +332,15 @@ impl State {
         }
     }
 
+    /// Moves the selection one row up (`-1`) or down (`1`), past the last row back to the first
+    /// and before the first to the last.
+    pub(super) fn step(&mut self, by: isize, visible: usize) {
+        let len = self.results.len() as isize;
+        if len > 0 {
+            self.select((self.selected as isize + by).rem_euclid(len), visible);
+        }
+    }
+
     pub(super) fn scroll_by(&mut self, rows: isize, visible: usize) {
         let max = self.results.len().saturating_sub(visible) as isize;
         self.scroll = (self.scroll as isize + rows).clamp(0, max) as usize;
