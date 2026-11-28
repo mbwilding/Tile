@@ -1,9 +1,9 @@
 ---
 features:
   tile: true
-  remap: false
+  remap: true
   shell: true
-  log: true
+  log: false
 
 general:
   layout:
@@ -11,9 +11,15 @@ general:
     monitors:
       GSM83CD-4352: master
       DELA0FA-4355: even
-  gaps_in: 20
-  gaps_out: 20
-  border_width: 3
+  gaps_in: 10 # 20
+  gaps_out: 10 # 20
+  border_width: 0
+
+animations:
+  enabled: false
+
+theme:
+  corners: square
 
 wallpaper:
   directory: C:\Users\mbwilding\dev\nixos\wallpapers
@@ -25,9 +31,9 @@ binds:
   super+r: launcher
   super+e: exec explorer.exe "%USERPROFILE%"
   super+c: exec %LOCALAPPDATA%\Microsoft\WinGet\Links\btop.exe
-  super+t: exec wt.exe -w new
-  super+p: exec wt.exe -w new -p "NixOS - Personal"
-  super+w: exec wt.exe -w new -p "NixOS - Work"
+  super+t: exec wtd.exe -w new
+  super+p: exec wtd.exe -w new -p "NixOS - Personal"
+  super+w: exec wtd.exe -w new -p "NixOS - Work"
   super+minus: exechidden ecc toggle
   super+semicolon: exec snippingtool.exe /clip
   super+ctrl+h: workspace 1
