@@ -492,7 +492,7 @@ impl Daemon {
                 () = until(self.cursor_check_at) => self.check_cursor(),
                 () = until(self.win_l.relock_at) => self.relock(),
                 () = until(self.wallpaper_at) => self.change_wallpaper(WallpaperAction::Next),
-                () = until(self.updates.check_at) => self.check_for_update(false),
+                () = until(self.updates.check_at) => self.check_for_update(),
                 Some(msg) = rx.updates.recv() => self.on_update(msg),
                 () = until(self.heal_at) => {
                     self.heal_at = None;

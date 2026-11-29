@@ -50,7 +50,9 @@ there is a newer one:
 | `auto` | It is installed as soon as it is found. |
 | `off` | Tile never checks. |
 
-The `update` dispatcher (`tile dispatch update`) checks and installs at once, whatever the setting.
+Picking an update, or running the `update` dispatcher (`tile dispatch update`, whatever the
+setting), asks GitHub again first and installs the newest release, so one that came out since the
+last check isn't skipped.
 
 Installing downloads the release's `Tile.exe` into a temporary folder, checks it against the
 SHA-256 GitHub lists for it, and copies it into `C:\Program Files\Tile` the way `tile install`
