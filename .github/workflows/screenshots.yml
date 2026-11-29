@@ -30,6 +30,23 @@ jobs:
           Stop-Process -Name explorer -Force
           Start-Sleep -Seconds 2
           if (Get-Process explorer -ErrorAction SilentlyContinue) { throw 'Explorer came back' }
+          # Windows keeps the dead taskbar's strip out of the work area until told otherwise.
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type @'
+          using System.Runtime.InteropServices;
+          public static class WorkArea {
+              [StructLayout(LayoutKind.Sequential)]
+              public struct RECT { public int Left, Top, Right, Bottom; }
+              [DllImport("user32.dll")]
+              public static extern bool SystemParametersInfo(int action, int param, ref RECT rect, int flags);
+          }
+          '@
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $rect = New-Object WorkArea+RECT
+          $rect.Right = $bounds.Width
+          $rect.Bottom = $bounds.Height
+          # SPI_SETWORKAREA, telling every window (SPIF_SENDCHANGE).
+          if (-not [WorkArea]::SystemParametersInfo(0x2F, 0, [ref]$rect, 2)) { throw 'could not reset the work area' }
       - run: ./scripts/screenshots.ps1 -Shell
       - if: always()
         uses: actions/upload-artifact@v7
