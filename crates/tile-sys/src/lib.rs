@@ -4,6 +4,7 @@
 //!
 //! Like the other low-level crates, it holds `unsafe` and exposes a safe API.
 
+pub mod app_id;
 pub mod devices;
 pub mod http;
 pub mod notifications;

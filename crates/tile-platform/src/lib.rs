@@ -57,7 +57,8 @@ pub use toast::{Toast, ToastSettings};
 pub use token::{is_elevated, user_sid};
 pub use tray::{Tray, TrayEvent};
 pub use windows::{
-    App, Discovered, PlaceError, Windows, close_foreground, cursor_pos, enumerate, focus_desktop,
-    focus_exe, focus_hwnd, foreground, is_shell_window, list_apps, lowest_of, mouse_button_down,
-    restore_windows, run_as_admin, send_to_bottom, set_cursor_pos, wait_for_exit,
+    App, Discovered, PlaceError, Windows, app_listed, app_program, close_foreground, cursor_pos,
+    enumerate, focus_app_id, focus_desktop, focus_exe, focus_hwnd, foreground, is_shell_window,
+    list_apps, lowest_of, mouse_button_down, restore_windows, run_as_admin, send_to_bottom,
+    set_cursor_pos, wait_for_exit,
 };

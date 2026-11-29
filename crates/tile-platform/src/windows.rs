@@ -191,9 +191,9 @@ pub fn focus_desktop() {
     }
 }
 
-/// Brings a window of the process `exe` (a file name like `chrome.exe`) on the current virtual
-/// desktop to the foreground, even a minimized one. `false` if there is none.
-pub fn focus_exe(exe: &str) -> bool {
+/// Brings the first of another program's app windows on the current virtual desktop that
+/// `matches` to the foreground, even a minimized one. `false` if there is none.
+fn focus_first(mut matches: impl FnMut(&w::HWND) -> bool) -> bool {
     let own_pid = w::GetCurrentProcessId();
     let candidates = enumerate(|h| {
         let ex_style = h.GetWindowLongPtr(co::GWLP::EXSTYLE);
@@ -203,9 +203,44 @@ pub fn focus_exe(exe: &str) -> bool {
             && h.GetWindow(co::GW::OWNER).is_err()
             && h.GetWindowThreadProcessId().1 != own_pid
             && h.GetWindowText().is_ok_and(|t| !t.is_empty())
-            && info_of(h).exe.eq_ignore_ascii_case(exe)
+            && matches(h)
     });
     candidates.first().is_some_and(focus_hwnd)
+}
+
+/// Brings a window of the process `exe` (a file name like `chrome.exe`) on the current virtual
+/// desktop to the foreground, even a minimized one. `false` if there is none.
+pub fn focus_exe(exe: &str) -> bool {
+    focus_first(|h| info_of(h).exe.eq_ignore_ascii_case(exe))
+}
+
+/// Brings a window grouped under the AppUserModelID `aumid` on the current virtual desktop to the
+/// foreground, even a minimized one. `false` if there is none.
+pub fn focus_app_id(aumid: &str) -> bool {
+    focus_first(|h| {
+        tile_sys::app_id::of_window(h.ptr() as isize)
+            .is_some_and(|id| id.eq_ignore_ascii_case(aumid))
+    })
+}
+
+/// Whether Start lists the app `id` (an AppUserModelID or a path), so it can be started by it.
+pub fn app_listed(id: &str) -> bool {
+    let _com = init_com();
+    w::SHCreateItemFromParsingName::<w::IShellItem>(
+        &format!("shell:AppsFolder\\{id}"),
+        None::<&w::IBindCtx>,
+    )
+    .is_ok()
+}
+
+/// The file name of the program Start's entry for the app `id` starts, like `Discord.exe`, when
+/// it starts one directly.
+pub fn app_program(id: &str) -> Option<String> {
+    let _com = init_com();
+    let path = apps_folder_target(&format!("shell:AppsFolder\\{id}"))?;
+    std::path::Path::new(&path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
 }
 
 /// The file a `shell:AppsFolder` item starts, like the target of its Start menu shortcut.
@@ -809,5 +844,14 @@ mod tests {
         if let Some(path) = resolved {
             assert!(std::path::Path::new(&path).is_file());
         }
+    }
+
+    #[test]
+    fn knows_which_apps_start_lists() {
+        assert!(app_listed(
+            "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"
+        ));
+        assert!(!app_listed("Not.A.Real.App.Tile.Test"));
+        assert_eq!(app_program("Not.A.Real.App.Tile.Test"), None);
     }
 }

@@ -268,8 +268,17 @@ most Store apps all resolved; a couple of system apps' own AUMIDs
 (`Windows.Defender.SecurityCenter`) did not, most likely because their real AUMID needs a suffix
 this one lacks.
 
-Clicking a popup dismisses it and, with an AUMID, brings that app to the front (`launch::start_app`,
-the same call a launcher row's click makes). It can only do that much: `UserNotificationListener`
+Clicking a popup dismisses it and brings the app that posted it to the front, like clicking its
+taskbar button:
+
+1. A window of the app, found by the AUMID the app set on it or, failing that, by the program
+   Start's entry for the AUMID starts. Tile switches to that window's workspace if it is on
+   another one.
+2. With no window open, the app is started, if Start lists its AUMID.
+3. Otherwise (Windows' own system toasts, scripts and installers post under ids nothing can start)
+   the click only dismisses the popup, rather than Windows saying it can't find the app.
+
+It can only do that much: `UserNotificationListener`
 carries the app, title and body, not the launch arguments the original toast would have activated
 the app with, and no other app can legitimately reach those either, so a click can never jump to
 the exact thing the notification was about.

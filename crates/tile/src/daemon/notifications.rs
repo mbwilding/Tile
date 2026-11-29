@@ -2,6 +2,7 @@
 //! (see [`tile_sys::notifications`]). `notifications.enabled` chooses when: left unset, only
 //! while Tile hosts the shell, since that is when Explorer's own toasts don't show.
 
+use tile_core::WindowId;
 use tile_sys::notifications::{self, Access, Notification};
 
 use super::Daemon;
@@ -99,12 +100,54 @@ impl Daemon {
         }
     }
 
-    /// A popup was clicked: brings its app to the front, if it has an AUMID. This can only reach
-    /// the app itself, not whatever the notification was about: see `tile_platform::toast`'s
-    /// doc comment for why.
+    /// A popup was clicked: brings its app to the front, like clicking its taskbar button. A
+    /// window of the app (switching workspace to it if need be) comes first, then starting it if
+    /// Start lists it; otherwise the click only dismisses the popup, rather than Windows saying it
+    /// can't find the app. This can only reach the app itself, not whatever the notification was
+    /// about: see `tile_platform::toast`'s doc comment for why.
     pub(super) fn open_clicked_notification(&mut self, notification: Notification) {
-        if let Some(aumid) = notification.aumid {
+        let Some(aumid) = notification.aumid else {
+            return;
+        };
+        let program = tile_platform::app_program(&aumid);
+        let by_id = |id: WindowId| {
+            tile_sys::app_id::of_window(id.0).is_some_and(|a| a.eq_ignore_ascii_case(&aumid))
+        };
+        let by_program = |daemon: &Self, id: WindowId| {
+            program.as_deref().is_some_and(|exe| {
+                daemon
+                    .windows
+                    .info(id)
+                    .is_some_and(|i| i.exe.eq_ignore_ascii_case(exe))
+            })
+        };
+        let managed: Vec<WindowId> = self
+            .desktops
+            .managed()
+            .into_iter()
+            .filter(|id| self.desktops.is_current(*id))
+            .collect();
+        let window = managed
+            .iter()
+            .copied()
+            .find(|id| by_id(*id))
+            .or_else(|| managed.iter().copied().find(|id| by_program(self, *id)));
+        if let Some(id) = window {
+            self.focus_managed(id);
+            return;
+        }
+        if tile_platform::focus_app_id(&aumid)
+            || program.as_deref().is_some_and(tile_platform::focus_exe)
+        {
+            return;
+        }
+        if tile_platform::app_listed(&aumid) {
             crate::launch::start_app(&aumid, false);
+        } else {
+            tracing::debug!(
+                "no window or Start entry for {} ({aumid}), so the click only dismissed it",
+                notification.app
+            );
         }
     }
 
