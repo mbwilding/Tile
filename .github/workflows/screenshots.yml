@@ -23,6 +23,13 @@ jobs:
             if ($bounds.Width -eq $size[0]) { break }
           }
           Write-Host "screen is $($bounds.Width)x$($bounds.Height)"
+      - name: Edge without its first run screens
+        run: |
+          $policies = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+          New-Item $policies -Force | Out-Null
+          Set-ItemProperty $policies HideFirstRunExperience 1
+          Set-ItemProperty $policies BrowserSignin 0
+          Get-ChildItem "$env:SystemRoot\Web\Wallpaper\Windows" | Format-Table Name, Length
       - name: Explorer off
         run: |
           $winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'

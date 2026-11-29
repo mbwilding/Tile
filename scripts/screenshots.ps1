@@ -3,10 +3,10 @@
 Takes the README's screenshots with the default config (tiling on, animations off) into docs\images.
 
 .DESCRIPTION
-Runs a fresh Tile from -Exe on its own config, opens console windows showing files from the
-repo, and captures each layout and the launcher. A Tile that is already running is stopped first
-and started again at the end through its sign-in task. The portrait shot needs a portrait monitor,
-so it is left as it is.
+Runs a fresh Tile from -Exe on its own config with Windows 11's dark wallpaper, opens Microsoft
+Edge app windows on a few web pages, and captures each layout and the launcher. A Tile that is
+already running is stopped first and started again at the end through its sign-in task. The
+portrait shot needs a portrait monitor, so it is left as it is.
 
 .EXAMPLE
 cargo build --release -p tile; .\scripts\screenshots.ps1
@@ -74,30 +74,72 @@ function Save-Shot([string]$Name, [System.Drawing.Rectangle]$Area) {
 }
 
 # The default config with tiling switched on (it starts off), animations off so nothing is caught
-# mid-move, and no update check.
+# mid-move, no update check, and Windows 11's dark wallpaper (or its light one) on the desktop
+# Tile paints as the shell.
+$wallpaper = 'img19.jpg', 'img0.jpg' |
+    ForEach-Object { Join-Path $env:SystemRoot "Web\Wallpaper\Windows\$_" } |
+    Where-Object { Test-Path $_ } |
+    Select-Object -First 1
 $config = Get-Content (Join-Path $root 'examples\default.yml') -Raw
 $edited = $config -replace '(?m)^(features:\r?\n  tile: )false', '${1}true' `
     -replace '(?m)^(animations:\r?\n  enabled: )true', '${1}false' `
     -replace '(?m)^(  update: )notify', '${1}off'
+if ($wallpaper) {
+    $edited = $edited -replace '(?m)^  # path: .*$', "  path: '$wallpaper'"
+}
 if ($edited -notmatch '(?m)^features:\r?\n  tile: true' -or
     $edited -notmatch '(?m)^animations:\r?\n  enabled: false' -or
-    $edited -notmatch '(?m)^  update: off') {
+    $edited -notmatch '(?m)^  update: off' -or
+    ($wallpaper -and $edited -notmatch '(?m)^  path: ')) {
     throw 'examples\default.yml no longer has the lines this script edits'
 }
 $configPath = Join-Path $work 'config.yml'
 Set-Content -LiteralPath $configPath -Value $edited -NoNewline
+Write-Host "wallpaper: $wallpaper"
+& $Exe check $configPath
+
+# The windows to tile: Edge app windows (no tabs or toolbar) on pages that suit dark mode, in two
+# throwaway profiles so the second can be closed on its own for the three pane shot.
+$edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+    "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" |
+    Where-Object { Test-Path $_ } |
+    Select-Object -First 1
+if (-not $edge) {
+    throw 'Microsoft Edge is needed for the windows in the layout shots'
+}
+$kept = Join-Path $work 'edge-kept'
+$extra = Join-Path $work 'edge-extra'
+$pages = @(
+    @($kept, 'https://github.com/mbwilding/Tile'),
+    @($kept, 'https://doc.rust-lang.org/book/'),
+    @($kept, 'https://learn.microsoft.com/en-us/windows/'),
+    @($extra, 'https://www.rust-lang.org/'),
+    @($extra, 'https://docs.rs/tokio/latest/tokio/')
+)
+
+function Open-Page([string]$UserData, [string]$Url) {
+    Start-Process $edge -ArgumentList @(
+        "--user-data-dir=`"$UserData`"", '--no-first-run', '--no-default-browser-check',
+        '--force-dark-mode', "--app=$Url"
+    )
+}
+
+function Stop-Profile([string]$UserData) {
+    Get-CimInstance Win32_Process -Filter "Name = 'msedge.exe'" |
+        Where-Object { $_.CommandLine -like "*$UserData*" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
 
 $wasRunning = Invoke-Tile query workspaces
 $failed = $false
 $tile = $null
-$consoles = @()
 try {
     if ($wasRunning) {
         Write-Host 'stopping the running Tile'
         Invoke-Tile dispatch exit | Out-Null
         Wait-Until { -not (Invoke-Tile query workspaces) } 'the running Tile to exit'
     }
-    $arguments = @('--config', "`"$configPath`"", '--log', 'tile=debug')
+    $arguments = @('--config', "`"$configPath`"", '--log', 'debug')
     if ($Shell) {
         $arguments += '--shell'
     }
@@ -105,30 +147,26 @@ try {
     Wait-Until { Invoke-Tile query workspaces } 'Tile to start'
     $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 
-    # Layouts: five consoles, each showing a file, on a workspace of their own.
+    # Layouts: five windows for dwindle and master, three for even, on a workspace of their own.
     Invoke-Tile dispatch workspace 2 | Out-Null
-    $files = @(
-        'crates\tile-core\src\geometry.rs',
-        'crates\tile-core\src\layout\mod.rs',
-        'examples\default.yml',
-        'docs\layouts.md',
-        'Cargo.toml'
-    )
-    foreach ($file in $files) {
-        $path = Join-Path $root $file
-        $command = "`$Host.UI.RawUI.WindowTitle = '$file'; Get-Content -LiteralPath '$path'"
-        $consoles += Start-Process conhost.exe -PassThru -ArgumentList @(
-            'powershell.exe', '-NoLogo', '-NoProfile', '-NoExit', '-Command', "`"$command`""
-        )
-        Start-Sleep -Milliseconds 600
+    Remove-Item $kept, $extra -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($page in $pages) {
+        Open-Page $page[0] $page[1]
+        Start-Sleep -Seconds 4
     }
-    foreach ($layout in 'dwindle', 'master', 'even') {
+    Start-Sleep -Seconds 4
+    foreach ($layout in 'dwindle', 'master') {
         Invoke-Tile dispatch layout $layout | Out-Null
         Start-Sleep -Milliseconds $SettleMs
         Save-Shot $layout $screen
     }
+    Stop-Profile $extra
+    Invoke-Tile dispatch layout even | Out-Null
+    Start-Sleep -Milliseconds $SettleMs
+    Save-Shot even $screen
 
     # The launcher over an empty workspace.
+    $frameHeight = 0
     Invoke-Tile dispatch workspace 9 | Out-Null
     Start-Sleep -Milliseconds $SettleMs
     $shots = [ordered]@{
@@ -159,22 +197,22 @@ try {
         Start-Sleep -Milliseconds $SettleMs
         $rect = New-Object TileShot+RECT
         [TileShot]::GetWindowRect([TileShot]::FindWindow([NullString]::Value, 'Tile launcher'), [ref]$rect) | Out-Null
-        # A 2:1 frame twice the launcher's width, its top edge at the same place in every shot
-        # however many rows the search shows.
-        $launcherWidth = $rect.Right - $rect.Left
-        $width = $launcherWidth * 2
-        $height = $launcherWidth
-        $x = [Math]::Max($screen.Left, $rect.Left - [int]($launcherWidth / 2))
-        $y = [Math]::Max($screen.Top, $rect.Top - [int]($launcherWidth * 2 / 7))
-        $width = [Math]::Min($width, $screen.Right - $x)
-        $height = [Math]::Min($height, $screen.Bottom - $y)
-        Save-Shot $shot.Key (New-Object System.Drawing.Rectangle $x, $y, $width, $height)
+        # Close around the launcher, every shot as tall as the first, whose empty search shows
+        # the most rows, so they line up in the README however many rows a search shows.
+        $pad = 40
+        if (-not $frameHeight) {
+            $frameHeight = $rect.Bottom - $rect.Top
+        }
+        $area = New-Object System.Drawing.Rectangle ($rect.Left - $pad), ($rect.Top - $pad),
+            ($rect.Right - $rect.Left + 2 * $pad), ($frameHeight + 2 * $pad)
+        Save-Shot $shot.Key $area
         [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
         Start-Sleep -Milliseconds 500
     }
 }
 finally {
-    $consoles | Stop-Process -Force -ErrorAction SilentlyContinue
+    Stop-Profile $kept
+    Stop-Profile $extra
     if (Invoke-Tile query workspaces) {
         Invoke-Tile dispatch exit | Out-Null
     }
