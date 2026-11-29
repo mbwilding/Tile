@@ -121,7 +121,7 @@ try {
         Save-Shot $layout $screen
     }
 
-    # The launcher over an empty workspace, cropped to twice its size around it.
+    # The launcher over an empty workspace.
     Invoke-Tile dispatch workspace 9 | Out-Null
     Start-Sleep -Milliseconds $SettleMs
     $shots = [ordered]@{
@@ -152,10 +152,13 @@ try {
         Start-Sleep -Milliseconds $SettleMs
         $rect = New-Object TileShot+RECT
         [TileShot]::GetWindowRect([TileShot]::FindWindow([NullString]::Value, 'Tile launcher'), [ref]$rect) | Out-Null
-        $width = ($rect.Right - $rect.Left) * 2
-        $height = ($rect.Bottom - $rect.Top) * 2
-        $x = [Math]::Max($screen.Left, $rect.Left - ($rect.Right - $rect.Left) / 2)
-        $y = [Math]::Max($screen.Top, $rect.Top - ($rect.Bottom - $rect.Top) / 2)
+        # A 2:1 frame twice the launcher's width, its top edge at the same place in every shot
+        # however many rows the search shows.
+        $launcherWidth = $rect.Right - $rect.Left
+        $width = $launcherWidth * 2
+        $height = $launcherWidth
+        $x = [Math]::Max($screen.Left, $rect.Left - [int]($launcherWidth / 2))
+        $y = [Math]::Max($screen.Top, $rect.Top - [int]($launcherWidth * 2 / 7))
         $width = [Math]::Min($width, $screen.Right - $x)
         $height = [Math]::Min($height, $screen.Bottom - $y)
         Save-Shot $shot.Key (New-Object System.Drawing.Rectangle $x, $y, $width, $height)
