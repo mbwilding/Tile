@@ -86,6 +86,8 @@ pub enum Command {
     Wallpaper(WallpaperAction),
     /// Open Tile's config file, its folder or its logs.
     Open(OpenTarget),
+    /// Install the newest release from GitHub, if it is newer than the one running.
+    Update,
     /// Quit Tile.
     Exit,
 }
@@ -213,6 +215,7 @@ pub const DISPATCHERS: &[(&str, &str)] = &[
     ("togglednd", ""),
     ("wallpaper", "<next|prev|random|pause|image path>"),
     ("open", "<config|folder|logs>"),
+    ("update", ""),
     ("exit", ""),
 ];
 
@@ -237,6 +240,7 @@ impl Command {
                 | Self::ToggleDnd
                 | Self::Wallpaper(_)
                 | Self::Open(_)
+                | Self::Update
                 | Self::Exit
         )
     }
@@ -364,6 +368,7 @@ impl FromStr for Command {
             "toggleshell" => Self::ToggleShell,
             "togglelog" => Self::ToggleLog,
             "togglednd" => Self::ToggleDnd,
+            "update" => Self::Update,
             "wallpaper" => {
                 let arg = rest.ok_or_else(|| {
                     ParseError::MissingArg(name.clone(), "next|prev|random|pause|image path")
@@ -445,6 +450,7 @@ impl fmt::Display for Command {
             Self::ToggleDnd => f.write_str("togglednd"),
             Self::Wallpaper(action) => write!(f, "wallpaper {action}"),
             Self::Open(target) => write!(f, "open {target}"),
+            Self::Update => f.write_str("update"),
             Self::Exit => f.write_str("exit"),
         }
     }
@@ -481,6 +487,7 @@ mod tests {
             "wallpaper pause",
             r"wallpaper C:\Pictures\pic ture.png",
             "open logs",
+            "update",
         ] {
             let cmd: Command = input.parse().unwrap();
             assert_eq!(cmd.to_string(), input);

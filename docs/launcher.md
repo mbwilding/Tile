@@ -189,8 +189,8 @@ The launcher has a sidebar at its right (`bar: false` hides the bar part of it),
 box and the results beside it. At its top the bar shows the time in bold with seconds, ticking
 while the launcher is open, with the date under it; they never change to show anything else.
 Under that are icon buttons, drawn with Windows' own icons (Segoe Fluent Icons, or Segoe MDL2
-Assets on an older Windows): a row of five for Tile itself, a row of four that open controls,
-then a row of five for the session. Hovering a button shows a tip naming it and, for a switch,
+Assets on an older Windows): a row of five for Tile itself, a row of four that open controls
+(five while an [update](#updates) is on offer), then a row of five for the session. Hovering a button shows a tip naming it and, for a switch,
 whether it is on.
 The tray icons ([above](#tray-icons)) follow. With neither the bar nor any tray icons there is no
 sidebar, and the search column takes the whole width.
@@ -230,6 +230,13 @@ Picking an output or input device makes it the default for every role. The launc
 after a change so you can make more, and the list catches up a moment later; opening Settings
 closes it. Windows has no way to connect a Bluetooth device from outside Settings, so a paired
 device's row opens Settings.
+
+### Updates
+
+While a newer release is on offer (see [updates](windows-integration.md#updates)), the controls row
+ends with a lit **Update** button (an upward arrow) whose tip names the version, and searching
+`update` finds an **Update Tile** row. Either one closes the launcher and installs it, like the
+tray's Update item.
 
 ### Session buttons
 

@@ -1,10 +1,11 @@
 //! The operating system's services that Tile reads or drives: audio, power, network, Wi-Fi and
-//! Bluetooth, notifications, the single-instance mutex, the console, starting processes, window
-//! messages and safe handles for raw window handles.
+//! Bluetooth, HTTPS downloads, notifications, the single-instance mutex, the console, starting
+//! processes, window messages and safe handles for raw window handles.
 //!
 //! Like the other low-level crates, it holds `unsafe` and exposes a safe API.
 
 pub mod devices;
+pub mod http;
 pub mod notifications;
 mod process;
 pub mod wifi;

@@ -61,6 +61,7 @@ impl State {
             | Command::ToggleDnd
             | Command::Wallpaper(_)
             | Command::Open(_)
+            | Command::Update
             | Command::Exit => Vec::new(),
         }
     }

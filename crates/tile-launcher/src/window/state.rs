@@ -108,6 +108,8 @@ pub(super) struct State {
     pub(super) status: system::Status,
     /// Which of Tile's switches are on.
     pub(super) features: system::Features,
+    /// The newer release on offer, if there is one.
+    pub(super) update: Option<String>,
     /// The system rows matching the search.
     pub(super) system: Vec<system::Entry>,
     /// While a tray icon's menu is up: the launcher stays open behind it.
@@ -143,6 +145,7 @@ impl State {
             panel: None,
             status: system::Status::default(),
             features: system::Features::default(),
+            update: None,
             system: Vec::new(),
             menu: None,
         }
@@ -219,7 +222,7 @@ impl State {
                     _ => false,
                 })
             };
-            let mut system = system::find(query, &self.status);
+            let mut system = system::find(query, &self.status, self.update.as_deref());
             system.retain(|e| !listed(&e.title));
             let tray: Vec<Row> = self
                 .tray_rows(query)
@@ -302,6 +305,7 @@ impl State {
             self.font_sizes(),
             self.dpi,
             self.tray.len(),
+            self.update.is_some(),
             client,
         )
     }

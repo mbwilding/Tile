@@ -13,6 +13,7 @@ mod pointer;
 mod shell;
 mod smartscreen;
 mod tracked;
+mod updates;
 mod wallpaper;
 
 use std::{
@@ -39,7 +40,13 @@ use tokio::{
     time::{Instant, MissedTickBehavior, interval, sleep_until},
 };
 
-use self::{lock::WinL, smartscreen::SmartScreen, tracked::Tracked, wallpaper::Shown};
+use self::{
+    lock::WinL,
+    smartscreen::SmartScreen,
+    tracked::Tracked,
+    updates::{UpdateMsg, Updates},
+    wallpaper::Shown,
+};
 use crate::{
     launch, logging,
     paths::{self, Restore},
@@ -95,6 +102,7 @@ struct Receivers {
     notifications: UnboundedReceiver<Notification>,
     /// A notification popup was clicked, so its app should come to the front.
     clicks: UnboundedReceiver<Notification>,
+    updates: UnboundedReceiver<UpdateMsg>,
 }
 
 struct Daemon {
@@ -181,6 +189,9 @@ struct Daemon {
     cursor_hidden: Option<(i32, i32)>,
     /// While the pointer is hidden: when to next check whether the mouse moved.
     cursor_check_at: Option<Instant>,
+    /// Checking for and installing new releases.
+    updates: Updates,
+    update_tx: UnboundedSender<UpdateMsg>,
 }
 
 fn launcher_settings(loaded: &Loaded) -> LauncherSettings {
@@ -306,6 +317,7 @@ pub async fn run(
     let (drag_tx, drags_rx) = mpsc::unbounded_channel();
     let (notify_tx, notifications_rx) = mpsc::unbounded_channel();
     let (click_tx, clicks_rx) = mpsc::unbounded_channel();
+    let (update_tx, updates_rx) = mpsc::unbounded_channel();
 
     let (hooks, events) = WinEventHooks::install()
         .await
@@ -394,6 +406,8 @@ pub async fn run(
         defocused_at: None,
         cursor_hidden: None,
         cursor_check_at: None,
+        updates: Updates::default(),
+        update_tx,
     };
     daemon.tray.set_tile_paused(daemon.paused);
     daemon.tray.set_remap_paused(daemon.remap_paused);
@@ -414,7 +428,8 @@ pub async fn run(
         daemon.register_shell();
     }
     daemon.start_shell();
-    tracing::info!("Tile started");
+    daemon.schedule_update_check(updates::FIRST_CHECK);
+    tracing::info!("Tile {} started", crate::update::current());
 
     daemon
         .event_loop(Receivers {
@@ -429,6 +444,7 @@ pub async fn run(
             remap: remap_rx,
             notifications: notifications_rx,
             clicks: clicks_rx,
+            updates: updates_rx,
         })
         .await;
 
@@ -476,6 +492,8 @@ impl Daemon {
                 () = until(self.cursor_check_at) => self.check_cursor(),
                 () = until(self.win_l.relock_at) => self.relock(),
                 () = until(self.wallpaper_at) => self.change_wallpaper(WallpaperAction::Next),
+                () = until(self.updates.check_at) => self.check_for_update(false),
+                Some(msg) = rx.updates.recv() => self.on_update(msg),
                 () = until(self.heal_at) => {
                     self.heal_at = None;
                     self.heal_borders();

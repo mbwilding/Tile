@@ -475,6 +475,8 @@ pub struct General {
     /// Releasing Win on its own no longer opens the Start menu. Win combos and binds are
     /// unaffected.
     pub disable_start_menu: bool,
+    /// What Tile does about new releases on GitHub.
+    pub update: UpdateMode,
 }
 
 impl Default for General {
@@ -497,8 +499,22 @@ impl Default for General {
             override_win_l: true,
             disable_click_to_do: true,
             disable_start_menu: false,
+            update: UpdateMode::default(),
         }
     }
+}
+
+/// What Tile does when GitHub has a newer release than the one installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateMode {
+    /// Offer it in the tray menu and the launcher, and install it when picked.
+    #[default]
+    Notify,
+    /// Install it as soon as it is found.
+    Auto,
+    /// Never check.
+    Off,
 }
 
 /// What is switched on, saved here whenever the tray's items are ticked so it survives a restart.

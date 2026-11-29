@@ -41,11 +41,13 @@ pub(super) enum BarAction {
     Feature(Feature),
     /// Opens Tile's config file.
     Config,
+    /// Installs the newer release; only shown while there is one.
+    Update,
 }
 
 impl BarAction {
     /// The hover tip of the button, saying whether its switch is on.
-    pub(super) fn tip(self, status: &Status, features: &Features) -> String {
+    pub(super) fn tip(self, status: &Status, features: &Features, update: Option<&str>) -> String {
         let state = |on: bool| if on { "on" } else { "off" };
         match self {
             Self::Panel(group) => {
@@ -64,6 +66,7 @@ impl BarAction {
                 format!("{name}: {}", state(features.is_on(feature)))
             }
             Self::Config => "Open config".to_owned(),
+            Self::Update => format!("Update to {}", update.unwrap_or("the latest release")),
             Self::Power(power) => match power {
                 Power::Lock => "Lock",
                 Power::SwitchUser => "Switch user",
@@ -79,8 +82,8 @@ impl BarAction {
 }
 
 /// The buttons of the sidebar, in reading order: an icon in Windows' icon font and what it does. The
-/// rows end at [`ROWS`]: Tile's own switches, the panels, then the session.
-pub(super) const BAR_BUTTONS: [(char, BarAction); 14] = [
+/// rows end at [`ROWS`]: Tile's own switches, the panels and the update, then the session.
+pub(super) const BAR_BUTTONS: [(char, BarAction); 15] = [
     ('\u{E80A}', BarAction::Feature(Feature::Tile)),
     ('\u{E765}', BarAction::Feature(Feature::Remap)),
     ('\u{E7F4}', BarAction::Feature(Feature::Shell)),
@@ -90,6 +93,7 @@ pub(super) const BAR_BUTTONS: [(char, BarAction); 14] = [
     ('\u{E720}', BarAction::Panel(Group::Input)),
     ('\u{E701}', BarAction::Panel(Group::Wifi)),
     ('\u{E702}', BarAction::Panel(Group::Bluetooth)),
+    ('\u{E898}', BarAction::Update),
     ('\u{E748}', BarAction::Power(Power::SwitchUser)),
     ('\u{F3B1}', BarAction::Power(Power::SignOut)),
     ('\u{E72E}', BarAction::Power(Power::Lock)),
@@ -97,7 +101,7 @@ pub(super) const BAR_BUTTONS: [(char, BarAction); 14] = [
     ('\u{E7E8}', BarAction::Power(Power::ShutDown)),
 ];
 /// Where each row of the bar's buttons ends.
-const ROWS: [usize; 3] = [5, 9, 14];
+const ROWS: [usize; 3] = [5, 10, 15];
 /// Space between a hover tip and what it is about.
 const TIP_GAP: i32 = 6;
 
@@ -166,7 +170,8 @@ pub(super) struct Layout {
     tray_rows: usize,
     /// The clock at the top of the sidebar, empty when the bar is off.
     pub(super) bar: w::RECT,
-    /// The bar's buttons under the clock, in the order of [`BAR_BUTTONS`]; empty without the bar.
+    /// The bar's buttons under the clock, in the order of [`BAR_BUTTONS`]; empty without the bar,
+    /// and the Update button's without an update.
     pub(super) buttons: [w::RECT; BAR_BUTTONS.len()],
     /// Where the bar's date starts: the time is above, the date below.
     pub(super) date_top: i32,
@@ -185,12 +190,14 @@ fn contains(r: &w::RECT, x: i32, y: i32) -> bool {
 }
 
 impl Layout {
-    /// Lays out the client area `client` for `tray_icons` tray icons.
+    /// Lays out the client area `client` for `tray_icons` tray icons, with the Update button
+    /// while `update` is set.
     pub(super) fn new(
         config: &Config,
         sizes: FontSizes,
         dpi: u32,
         tray_icons: usize,
+        update: bool,
         client: w::RECT,
     ) -> Self {
         let scale = |px| scale(px, dpi);
@@ -234,11 +241,13 @@ impl Layout {
             y += gap;
             let mut start = 0;
             for end in ROWS {
-                let group = start..end;
+                let group: Vec<usize> = (start..end)
+                    .filter(|&i| update || BAR_BUTTONS[i].1 != BarAction::Update)
+                    .collect();
                 start = end;
                 let width = group.len() as i32 * pitch - scale(BUTTON_GAP);
                 let first = side_left + (side_w - width) / 2;
-                for (k, i) in group.enumerate() {
+                for (k, &i) in group.iter().enumerate() {
                     let x = first + k as i32 * pitch;
                     buttons[i] = w::RECT {
                         left: x,
@@ -467,15 +476,19 @@ mod tests {
             ..Config::default()
         };
         let sizes = FontSizes::new(11, 96);
-        let layout = Layout::new(&config, sizes, 96, 3, client(560, 400));
+        let layout = Layout::new(&config, sizes, 96, 3, false, client(560, 400));
         assert_eq!(sides(layout.bar), (368, 12, 548, 42));
         assert_eq!(layout.date_top, 28);
         assert_eq!(sides(layout.buttons[0]), (371, 50, 401, 80));
         assert_eq!(sides(layout.buttons[4]), (515, 50, 545, 80));
         assert_eq!(sides(layout.buttons[5]), (389, 86, 419, 116));
         assert_eq!(sides(layout.buttons[8]), (497, 86, 527, 116));
-        assert_eq!(sides(layout.buttons[9]), (371, 122, 401, 152));
-        assert_eq!(sides(layout.buttons[13]), (515, 122, 545, 152));
+        assert_eq!(sides(layout.buttons[9]), (0, 0, 0, 0));
+        assert_eq!(sides(layout.buttons[10]), (371, 122, 401, 152));
+        assert_eq!(sides(layout.buttons[14]), (515, 122, 545, 152));
+        let updating = Layout::new(&config, sizes, 96, 3, true, client(560, 400));
+        assert_eq!(sides(updating.buttons[5]), (371, 86, 401, 116));
+        assert_eq!(sides(updating.buttons[9]), (515, 86, 545, 116));
         assert_eq!(sides(layout.strip), (368, 160, 548, 196));
         assert_eq!((layout.cell, layout.tray_icon), (36, 24));
         assert_eq!(layout.tray_row(0), (0..3, 404));
@@ -492,7 +505,14 @@ mod tests {
             bar: false,
             ..Config::default()
         };
-        let layout = Layout::new(&config, FontSizes::new(11, 96), 96, 17, client(560, 400));
+        let layout = Layout::new(
+            &config,
+            FontSizes::new(11, 96),
+            96,
+            17,
+            false,
+            client(560, 400),
+        );
         // Five cells fit a row, so 17 icons take four rows of 5, 4, 4 and 4.
         assert_eq!(sides(layout.strip), (368, 12, 548, 156));
         assert_eq!(layout.tray_row(0), (0..5, 368));
@@ -512,7 +532,14 @@ mod tests {
             search_position: SearchPosition::Bottom,
             ..Config::default()
         };
-        let layout = Layout::new(&config, FontSizes::new(11, 144), 144, 0, client(840, 600));
+        let layout = Layout::new(
+            &config,
+            FontSizes::new(11, 144),
+            144,
+            0,
+            true,
+            client(840, 600),
+        );
         assert_eq!(layout.bar.bottom, layout.bar.top);
         assert!(layout.buttons.iter().all(|b| sides(*b) == (0, 0, 0, 0)));
         assert_eq!(layout.strip.bottom, layout.strip.top);
@@ -529,12 +556,19 @@ mod tests {
             descriptions: true,
             ..Config::default()
         };
-        let layout = Layout::new(&config, FontSizes::new(11, 96), 96, 3, client(560, 400));
+        let layout = Layout::new(
+            &config,
+            FontSizes::new(11, 96),
+            96,
+            3,
+            false,
+            client(560, 400),
+        );
         assert_eq!(layout.bar_button_at(520, 90), Some(8));
         assert_eq!(layout.bar_button_at(530, 90), None);
         assert_eq!(sides(layout.tray_cell(2).unwrap()), (476, 160, 512, 196));
         assert!(layout.tray_cell(3).is_none());
-        assert_eq!(layout.bar_button_at(520, 130), Some(13));
+        assert_eq!(layout.bar_button_at(520, 130), Some(14));
         assert_eq!(layout.tray_at(405, 166), Some(0));
         assert_eq!(layout.tray_at(480, 166), Some(2));
         assert_eq!(layout.tray_at(520, 166), None);

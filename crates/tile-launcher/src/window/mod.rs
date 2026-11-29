@@ -93,6 +93,7 @@ enum Request {
     Apps(Vec<App>),
     System(system::Status),
     Features(Features),
+    Update(Option<String>),
     Quit,
 }
 
@@ -127,6 +128,12 @@ impl Launcher {
     /// Shows which of Tile's switches are on, in the bar.
     pub fn set_features(&self, features: Features) {
         self.0.send(Request::Features(features));
+    }
+
+    /// Offers the newer release `version` in the bar and the search, or with `None`, takes
+    /// the offer away.
+    pub fn set_update(&self, version: Option<String>) {
+        self.0.send(Request::Update(version));
     }
 
     /// Closes the window and stops the thread.
@@ -421,6 +428,13 @@ fn run(
                         changed |= features != s.features;
                         s.features = features;
                     }
+                    Request::Update(version) => {
+                        let mut s = state.borrow_mut();
+                        if version != s.update {
+                            s.update = version;
+                            changed = true;
+                        }
+                    }
                     Request::Quit => {
                         resources.borrow_mut().icons.clear();
                         w::PostQuitMessage(0);
@@ -678,6 +692,7 @@ fn run(
                     return;
                 }
                 BarAction::Config => LauncherEvent::OpenConfig,
+                BarAction::Update => LauncherEvent::Dispatch(Command::Update),
                 BarAction::Power(power) => LauncherEvent::System(Action::Power(power)),
             };
             let events = s.events.clone();

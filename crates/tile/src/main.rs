@@ -11,6 +11,7 @@ mod remap;
 mod settings;
 mod shell_apps;
 mod task;
+mod update;
 
 use std::path::PathBuf;
 
@@ -37,6 +38,10 @@ struct Args {
     /// Internal: start programs for an elevated Tile, as the normal user.
     #[arg(long, hide = true)]
     launcher: bool,
+    /// Internal: wait for the Tile with this process id to exit after an update, then start
+    /// this one in its place.
+    #[arg(long, hide = true)]
+    restart_after: Option<u32>,
     /// Internal: try the Store app support's calls for the shell helper and exit with the result.
     #[arg(long, hide = true)]
     probe_shell: bool,
@@ -71,6 +76,10 @@ fn main() -> anyhow::Result<()> {
     }
     if let Some(pid) = args.watchdog {
         watchdog(pid);
+        return Ok(());
+    }
+    if let Some(pid) = args.restart_after {
+        update::restart_after(pid);
         return Ok(());
     }
     let config_path = args

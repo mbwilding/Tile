@@ -33,7 +33,33 @@ the built-in defaults. `tile check` prints the full error.
 Pausing Tile hands every window back as it was: shown, with its title bar and border. Resuming
 starts again from the windows that are open.
 
+When a newer release is out, an **Update to x.y.z** item with a green arrow sits at the top of the
+menu; see [updates](#updates).
+
 The same switches and Open config are also buttons in the [launcher's bar](launcher.md#tile-buttons).
+
+## Updates
+
+An installed Tile (one running from `C:\Program Files\Tile`) asks GitHub for the latest release
+30 seconds after it starts and every 6 hours after that. `general.update` decides what happens when
+there is a newer one:
+
+| `update` | What happens |
+| --- | --- |
+| `notify` (default) | The tray menu gets an **Update to x.y.z** item, the tray tooltip says so, and the [launcher](launcher.md#updates) shows an update button and an **Update Tile** row. Picking any of them installs it. |
+| `auto` | It is installed as soon as it is found. |
+| `off` | Tile never checks. |
+
+The `update` dispatcher (`tile dispatch update`) checks and installs at once, whatever the setting.
+
+Installing downloads the release's `Tile.exe` into a temporary folder, checks it against the
+SHA-256 GitHub lists for it, and copies it into `C:\Program Files\Tile` the way `tile install`
+does (the running one is moved aside). Tile, which the sign-in task runs elevated, needs no UAC
+prompt for this. The launcher helper is restarted on the new version as the normal user, then Tile
+exits and starts again on it, so windows are retiled as at sign-in. A Tile running without admin
+rights starts the new version's `tile install` instead, which asks for them.
+
+A build run from a checkout (`cargo run`) never checks; update it with `tile install`.
 
 ## Maximising
 

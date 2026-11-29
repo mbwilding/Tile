@@ -1,6 +1,6 @@
 //! Turning the window manager and the remapper on and off, reloading and pausing.
 
-use super::{Daemon, fresh_desktops, indicator_settings, launcher_settings};
+use super::{Daemon, fresh_desktops, indicator_settings, launcher_settings, updates};
 use crate::{
     logging,
     remap::{self, Remap},
@@ -129,6 +129,7 @@ impl Daemon {
                 let unchanged = same == self.loaded.config;
                 let shell = loaded.config.features.shell;
                 let wallpaper = loaded.config.wallpaper != self.loaded.config.wallpaper;
+                let update_mode = loaded.config.general.update != self.loaded.config.general.update;
                 self.loaded = loaded;
                 // The Shell switch follows the config file, whoever edited it.
                 if shell != self.shell_on {
@@ -148,6 +149,9 @@ impl Daemon {
                 self.sync_shell();
                 if wallpaper {
                     self.reload_wallpaper();
+                }
+                if update_mode {
+                    self.schedule_update_check(updates::FIRST_CHECK);
                 }
                 match (self.tiling, self.loaded.config.general.tiling) {
                     (false, true) => self.start_tiling(),

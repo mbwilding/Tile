@@ -18,7 +18,10 @@ use crate::{
 use tokio::sync::mpsc;
 use tray_icon::{
     Icon, TrayIcon, TrayIconBuilder,
-    menu::{CheckMenuItem, Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem},
+    menu::{
+        CheckMenuItem, Icon as MenuIcon, IconMenuItem, Menu, MenuEvent, MenuId, MenuItem,
+        PredefinedMenuItem,
+    },
 };
 use winsafe::{self as w, co, gui, prelude::*};
 
@@ -37,6 +40,8 @@ pub enum TrayEvent {
     OpenConfig,
     /// Open the log folder.
     OpenLogs,
+    /// Install the newer release the menu offers.
+    Update,
     /// Quit Tile.
     Quit,
     /// Monitors or the work area changed.
@@ -70,6 +75,25 @@ struct Checks {
     logging: AtomicBool,
     /// Why the config file couldn't be loaded, while it can't.
     config_error: Mutex<Option<String>>,
+    /// The newer release on offer, and whether it is being installed.
+    update: Mutex<Option<Offer>>,
+}
+
+/// A newer release, as the menu shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Offer {
+    version: String,
+    installing: bool,
+}
+
+impl Offer {
+    fn text(&self) -> String {
+        if self.installing {
+            format!("Updating to {}…", self.version)
+        } else {
+            format!("Update to {}", self.version)
+        }
+    }
 }
 
 /// The longest error shown in the menu, in characters.
@@ -92,6 +116,40 @@ fn icon(error: bool) -> Option<Icon> {
     Icon::from_rgba(tile_icon::rgba(32, error), 32, 32).ok()
 }
 
+/// RGBA pixels of a `size` x `size` upward arrow in a green circle, for the Update item.
+fn update_rgba(size: u32) -> Vec<u8> {
+    const SAMPLES: u32 = 4;
+    const CIRCLE: [u8; 3] = [0xa6, 0xe3, 0xa1];
+    const ARROW: [u8; 3] = [0x1e, 0x1e, 0x2e];
+    let scale = 32.0 / (size * SAMPLES) as f32;
+    let mut out = Vec::with_capacity((size * size * 4) as usize);
+    for y in 0..size {
+        for x in 0..size {
+            let (mut circle, mut arrow) = (0u32, 0u32);
+            for sy in 0..SAMPLES {
+                for sx in 0..SAMPLES {
+                    let px = ((x * SAMPLES + sx) as f32 + 0.5) * scale;
+                    let py = ((y * SAMPLES + sy) as f32 + 0.5) * scale;
+                    let (dx, dy) = (px - 16.0, py - 16.0);
+                    if dx * dx + dy * dy > 15.0 * 15.0 {
+                        continue;
+                    }
+                    circle += 1;
+                    let head = (7.0..=16.0).contains(&py) && dx.abs() <= (py - 7.0) * 0.9;
+                    let stem = (15.0..=25.0).contains(&py) && dx.abs() <= 2.5;
+                    if head || stem {
+                        arrow += 1;
+                    }
+                }
+            }
+            let rgb = if arrow * 2 > circle { ARROW } else { CIRCLE };
+            let alpha = (circle * 255 + SAMPLES * SAMPLES / 2) / (SAMPLES * SAMPLES);
+            out.extend_from_slice(&[rgb[0], rgb[1], rgb[2], alpha as u8]);
+        }
+    }
+    out
+}
+
 struct Items {
     menu: Menu,
     /// Shown first while the config has errors; opens the config.
@@ -99,6 +157,11 @@ struct Items {
     error_separator: PredefinedMenuItem,
     /// The error the menu, icon and tooltip show now.
     shown_error: Option<String>,
+    /// Shown at the top while a newer release is on offer; installs it.
+    update: IconMenuItem,
+    update_separator: PredefinedMenuItem,
+    /// The offer the menu and tooltip show now.
+    shown_update: Option<Offer>,
     /// Checked while the window manager runs (not paused).
     tile: CheckMenuItem,
     /// Checked while the key remapper runs (not paused).
@@ -123,13 +186,34 @@ impl Items {
         set(&self.shell, checks.shell.load(Ordering::Relaxed));
         set(&self.log, checks.logging.load(Ordering::Relaxed));
 
+        let update = checks
+            .update
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
         let error = checks
             .config_error
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
-        if error == self.shown_error {
+        if error == self.shown_error && update == self.shown_update {
             return;
+        }
+        match (&self.shown_update, &update) {
+            (None, Some(_)) => {
+                let _ = self
+                    .menu
+                    .prepend_items(&[&self.update, &self.update_separator]);
+            }
+            (Some(_), None) => {
+                let _ = self.menu.remove(&self.update);
+                let _ = self.menu.remove(&self.update_separator);
+            }
+            _ => {}
+        }
+        if let Some(offer) = &update {
+            self.update.set_text(offer.text());
+            self.update.set_enabled(!offer.installing);
         }
         match (&self.shown_error, &error) {
             (None, Some(_)) => {
@@ -149,11 +233,15 @@ impl Items {
                     .set_text(format!("Config error: {}", truncate(e, MENU_ERROR_LEN)));
                 truncate(&format!("Tile: config error\n{e}"), TOOLTIP_LEN)
             }
-            None => "Tile".to_owned(),
+            None => match &update {
+                Some(offer) => format!("Tile: {}", offer.text().to_lowercase()),
+                None => "Tile".to_owned(),
+            },
         };
         let _ = tray.set_tooltip(Some(tooltip));
         let _ = tray.set_icon(icon(error.is_some()));
         self.shown_error = error;
+        self.shown_update = update;
     }
 }
 
@@ -190,6 +278,14 @@ fn build(checks: &Checks) -> Result<(TrayIcon, Items), String> {
         error: MenuItem::new("Config error", true, None),
         error_separator: PredefinedMenuItem::separator(),
         shown_error: None,
+        update: IconMenuItem::new(
+            "Update",
+            true,
+            MenuIcon::from_rgba(update_rgba(32), 32, 32).ok(),
+            None,
+        ),
+        update_separator: PredefinedMenuItem::separator(),
+        shown_update: None,
         open_logs: open_logs.id().clone(),
         open_config: open_config.id().clone(),
         quit: quit.id().clone(),
@@ -256,6 +352,20 @@ impl Tray {
         self.sync();
     }
 
+    /// Offers the newer release `version` at the top of the menu, greyed out while `installing`,
+    /// or with `None`, takes the offer away.
+    pub fn set_update(&self, version: Option<&str>, installing: bool) {
+        *self
+            .checks
+            .update
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = version.map(|v| Offer {
+            version: v.to_owned(),
+            installing,
+        });
+        self.sync();
+    }
+
     /// Removes the icon and stops the tray thread.
     pub fn shutdown(&mut self) {
         self.thread.shutdown(Request::Quit);
@@ -277,6 +387,8 @@ impl Items {
             TrayEvent::OpenConfig
         } else if *id == self.open_logs {
             TrayEvent::OpenLogs
+        } else if id == self.update.id() {
+            TrayEvent::Update
         } else if *id == self.quit {
             TrayEvent::Quit
         } else {

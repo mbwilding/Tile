@@ -110,5 +110,6 @@ A `binds` value is `<dispatcher> [arguments]`. `tile dispatch` runs the same one
 | `togglednd` | mute or unmute notification popups, without touching Windows' own notification settings |
 | `wallpaper <next\|prev\|random\|pause\|path>` | in [shell mode](shell.md#the-desktop): show the next, the previous or a random image, stop or restart the timed change, or show this image file |
 | `open <config\|folder\|logs>` | open the config file, the folder it is in, or the logs folder |
+| `update` | check GitHub for a newer release and install it, like the tray's Update item. See [updates](windows-integration.md#updates) |
 
 Directions can also be written `left`, `right`, `up` and `down`.

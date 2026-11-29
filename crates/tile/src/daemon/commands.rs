@@ -154,6 +154,7 @@ impl Daemon {
             Command::ToggleDnd => self.toggle_dnd(),
             Command::Wallpaper(action) => self.change_wallpaper(action),
             Command::Open(target) => self.open_target(target),
+            Command::Update => self.install_update(),
             Command::Exit => self.quit = true,
             Command::Exec(line) => launch::exec(&line),
             Command::ExecHidden(line) => launch::exec_hidden(&line),

@@ -19,7 +19,7 @@ pub(crate) use schema::default_binds;
 pub use schema::{
     Animations, Color, Config, Corners, Cursor, Cycle, CycleOrder, Features, FillMode, General,
     IndicatorPosition, IndicatorStyle, Launcher, LauncherStyle, NotificationFilter,
-    NotificationStyle, Notifications, Remap, Rule, SearchPosition, Theme, Wallpaper,
+    NotificationStyle, Notifications, Remap, Rule, SearchPosition, Theme, UpdateMode, Wallpaper,
     WorkspaceIndicator,
 };
 pub use watch::watch;

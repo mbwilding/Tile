@@ -1,6 +1,6 @@
 [package]
 name = "tile-sys"
-description = "Audio, power, network and radios, notifications, the single-instance mutex, the console, processes and window messages"
+description = "Audio, power, network and radios, HTTPS downloads, notifications, the single-instance mutex, the console, processes and window messages"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,7 +15,9 @@ windows-sys = { workspace = true, features = [
     "Win32_Graphics_Gdi",
     "Win32_NetworkManagement_Ndis",
     "Win32_NetworkManagement_WiFi",
+    "Win32_Networking_WinHttp",
     "Win32_Security",
+    "Win32_Security_Cryptography",
     "Win32_System_Console",
     "Win32_System_Power",
     "Win32_System_RemoteDesktop",

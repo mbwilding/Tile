@@ -774,8 +774,19 @@ fn rank_entries(query: &str, rows: impl IntoIterator<Item = Entry>) -> Vec<Entry
     scored.into_iter().map(|(_, e)| e).collect()
 }
 
-/// The rows for `status` that match `query`, best first. An empty query matches them all.
-pub fn find(query: &str, status: &Status) -> Vec<Entry> {
+/// The row that installs the newer release `version`.
+fn update_entry(version: &str) -> Entry {
+    entry(
+        "Update Tile",
+        format!("Install version {version}, then restart Tile"),
+        "tile upgrade new version release install",
+        Action::Tile("update"),
+    )
+}
+
+/// The rows for `status`, and the update to `update` if one is on offer, that match `query`,
+/// best first. An empty query matches them all.
+pub fn find(query: &str, status: &Status, update: Option<&str>) -> Vec<Entry> {
     let query = query.trim();
     let mut out = Vec::new();
     match volume_request(query) {
@@ -793,7 +804,8 @@ pub fn find(query: &str, status: &Status) -> Vec<Entry> {
         )),
         _ => {}
     }
-    out.extend(rank_entries(query, entries(status)));
+    let rows = entries(status).into_iter().chain(update.map(update_entry));
+    out.extend(rank_entries(query, rows));
     out
 }
 
@@ -939,7 +951,7 @@ mod tests {
 
     #[test]
     fn audio_devices_can_be_switched_to() {
-        let rows = find("speakers", &status());
+        let rows = find("speakers", &status(), None);
         let output = rows
             .iter()
             .find(|e| e.title.starts_with("Output:"))
@@ -950,13 +962,13 @@ mod tests {
             output.action,
             Action::SwitchDevice("{0.0.0.00000000}.{b}".into())
         );
-        let rows = find("headphones", &status());
+        let rows = find("headphones", &status(), None);
         let current = rows
             .iter()
             .find(|e| e.title.starts_with("Output:"))
             .unwrap();
         assert_eq!(current.subtitle, "In use");
-        let inputs = find("mic", &status());
+        let inputs = find("mic", &status(), None);
         assert!(
             inputs
                 .iter()
@@ -966,24 +978,24 @@ mod tests {
 
     #[test]
     fn the_microphone_has_its_own_mute_and_volume() {
-        let rows = find("microphone", &status());
+        let rows = find("microphone", &status(), None);
         let mute = rows.iter().find(|e| e.title == "Microphone: 70%").unwrap();
         assert_eq!(mute.action, Action::MuteMic(true));
         let up = rows.iter().find(|e| e.title == "Microphone up").unwrap();
         assert_eq!(up.action, Action::SetMicVolume(80));
-        let typed = find("mic 25", &status());
+        let typed = find("mic 25", &status(), None);
         assert_eq!(typed[0].action, Action::SetMicVolume(25));
         assert_eq!(typed[0].title, "Set microphone volume to 25%");
         // Volume stays the output's.
         assert_eq!(
-            find("volume 25", &status())[0].action,
+            find("volume 25", &status(), None)[0].action,
             Action::SetVolume(25)
         );
     }
 
     #[test]
     fn saved_wifi_networks_connect_and_disconnect() {
-        let rows = find("wifi", &status());
+        let rows = find("wifi", &status(), None);
         let home = rows.iter().find(|e| e.title == "Wi-Fi: Home").unwrap();
         assert_eq!(home.action, Action::WifiDisconnect);
         let cafe = rows.iter().find(|e| e.title == "Wi-Fi: Cafe wifi").unwrap();
@@ -1053,7 +1065,7 @@ mod tests {
 
     #[test]
     fn bluetooth_devices_open_settings() {
-        let rows = find("bluetooth", &status());
+        let rows = find("bluetooth", &status(), None);
         let devices = rows
             .iter()
             .find(|e| e.title == "Bluetooth devices")
@@ -1062,7 +1074,10 @@ mod tests {
     }
 
     fn titles(query: &str, status: &Status) -> Vec<String> {
-        find(query, status).into_iter().map(|e| e.title).collect()
+        find(query, status, None)
+            .into_iter()
+            .map(|e| e.title)
+            .collect()
     }
 
     #[test]
@@ -1086,7 +1101,7 @@ mod tests {
 
     #[test]
     fn display_opens_its_settings_first() {
-        let rows = find("display", &Status::default());
+        let rows = find("display", &Status::default(), None);
         assert_eq!(rows[0].title, "Display");
         assert_eq!(rows[0].action, Action::Open("ms-settings:display"));
         let layouts: Vec<_> = rows
@@ -1103,7 +1118,7 @@ mod tests {
                 assert!(line.parse::<tile_core::Command>().is_ok(), "{line}");
             }
         }
-        let rows = find("next wallpaper", &Status::default());
+        let rows = find("next wallpaper", &Status::default(), None);
         assert_eq!(rows[0].action, Action::Tile("wallpaper next"));
     }
 
@@ -1127,12 +1142,12 @@ mod tests {
 
     #[test]
     fn toggles_flip_the_current_state() {
-        let rows = find("bluetooth", &status());
+        let rows = find("bluetooth", &status(), None);
         assert_eq!(rows[0].action, Action::SetRadio(RadioKind::Bluetooth, true));
-        let rows = find("wi-fi", &status());
+        let rows = find("wi-fi", &status(), None);
         assert_eq!(rows[0].action, Action::SetRadio(RadioKind::Wifi, false));
         // Both the speakers and the microphone have a mute row.
-        let rows = find("mute", &status());
+        let rows = find("mute", &status(), None);
         assert!(rows.iter().any(|e| e.action == Action::Mute(true)));
         assert!(rows.iter().any(|e| e.action == Action::MuteMic(true)));
     }
@@ -1145,11 +1160,11 @@ mod tests {
 
     #[test]
     fn volume_can_be_typed() {
-        let rows = find("volume 30", &status());
+        let rows = find("volume 30", &status(), None);
         assert_eq!(rows[0].action, Action::SetVolume(30));
         assert_eq!(rows[0].title, "Set volume to 30%");
         assert!(
-            find("vol 101%", &status())
+            find("vol 101%", &status(), None)
                 .iter()
                 .all(|e| !e.title.starts_with("Set volume"))
         );
@@ -1161,7 +1176,7 @@ mod tests {
         let full = status();
         assert!(titles("recycle", &full).contains(&"Empty Recycle Bin".to_owned()));
         assert_eq!(
-            find("recycle bin", &full)[0].subtitle,
+            find("recycle bin", &full, None)[0].subtitle,
             "3 items. Enter to open it in File Explorer"
         );
         let empty = Status {
@@ -1180,7 +1195,7 @@ mod tests {
             }),
             ..Status::default()
         };
-        let up = find("volume up", &loud);
+        let up = find("volume up", &loud, None);
         assert_eq!(up[0].action, Action::SetVolume(100));
         let quiet = Status {
             volume: Some(Volume {
@@ -1189,7 +1204,10 @@ mod tests {
             }),
             ..Status::default()
         };
-        assert_eq!(find("volume down", &quiet)[0].action, Action::SetVolume(0));
+        assert_eq!(
+            find("volume down", &quiet, None)[0].action,
+            Action::SetVolume(0)
+        );
     }
 
     #[test]
@@ -1213,6 +1231,19 @@ mod tests {
         assert_eq!(
             format_clock(2026, 1, 1, 4, 12, 0),
             "12:00 pm, Thursday 1 January 2026"
+        );
+    }
+
+    #[test]
+    fn offers_the_update_only_while_there_is_one() {
+        assert!(find("update", &Status::default(), None).is_empty());
+        let rows = find("update", &Status::default(), Some("0.2.3"));
+        assert_eq!(rows[0].action, Action::Tile("update"));
+        assert!(rows[0].subtitle.contains("0.2.3"));
+        assert!(
+            entries(&Status::default())
+                .iter()
+                .all(|e| e.action != Action::Tile("update"))
         );
     }
 }

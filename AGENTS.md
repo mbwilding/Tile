@@ -12,6 +12,19 @@ python -m yamllint --strict .
 ```
 
 All four must be clean, as CI runs them with warnings denied. `yamllint` is only needed when a YAML file changed.
+
+### From WSL
+
+Most crates need Windows to build, so run cargo on Windows through interop. `/mnt/c` is mounted
+without the execute bit and `~\.cargo\bin\*.exe` are symlinks Windows can't run, so call `cmd.exe`
+through WSL's loader and put the toolchain's own `bin` first on the `PATH`:
+
+```sh
+/init /mnt/c/Windows/System32/cmd.exe /c "set PATH=%USERPROFILE%\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin;%PATH%&& cd /d %USERPROFILE%\dev\tile && cargo clippy --workspace --all-targets -- -D warnings 2>&1"
+```
+
+Swap the cargo command for `test --workspace` and the rest. Agents need the sandbox disabled for
+these calls. `cargo fmt` and `uvx yamllint --strict .` run fine in WSL itself.
 `unsafe` is allowed only in `tile-input`, `tile-shell` and `tile-sys`, each block with a `// SAFETY:` comment.
 
 ## Documentation

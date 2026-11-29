@@ -179,7 +179,10 @@ fn paint_tip(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -> w:
     let layout = s.layout(client);
     let (anchor, tip) = if let Some(i) = s.bar_hover {
         let action = BAR_BUTTONS[i].1;
-        (layout.buttons[i], action.tip(&s.status, &s.features))
+        (
+            layout.buttons[i],
+            action.tip(&s.status, &s.features, s.update.as_deref()),
+        )
     } else if let Some(i) = s.tray_hover {
         match (layout.tray_cell(i), s.tray.get(i)) {
             (Some(cell), Some(item)) if !item.name.is_empty() => (cell, item.name.clone()),
@@ -332,10 +335,14 @@ fn paint_content(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -
         let idle = mix(style.background, style.foreground, 20);
         let hovered = mix(style.background, style.foreground, 40);
         for (i, ((glyph, action), rect)) in BAR_BUTTONS.iter().zip(&layout.buttons).enumerate() {
-            // A switch is lit while on and dim while off or missing.
+            if *action == BarAction::Update && s.update.is_none() {
+                continue;
+            }
+            // A switch is lit while on and dim while off or missing; an update on offer is lit.
             let active = match action {
                 BarAction::Panel(group) => group.is_on(&s.status) == Some(true),
                 BarAction::Feature(feature) => s.features.is_on(*feature),
+                BarAction::Update => true,
                 BarAction::Power(_) | BarAction::Config => false,
             };
             let off = matches!(action, BarAction::Panel(_) | BarAction::Feature(_)) && !active;

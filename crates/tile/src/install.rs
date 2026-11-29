@@ -217,7 +217,7 @@ fn run_step(step: &Step) -> anyhow::Result<String> {
 
 /// Copies the programs into `dir`. A running exe can't be overwritten but can be renamed, so
 /// old ones are moved aside, and those earlier updates moved aside are deleted once unused.
-fn copy_programs(source: &Path, dir: &Path) -> anyhow::Result<()> {
+pub(crate) fn copy_programs(source: &Path, dir: &Path) -> anyhow::Result<()> {
     fs::create_dir_all(dir).with_context(|| format!("failed to create {}", dir.display()))?;
     for path in fs::read_dir(dir)?.flatten().map(|e| e.path()) {
         if path.extension().is_some_and(|ext| ext == "old") {

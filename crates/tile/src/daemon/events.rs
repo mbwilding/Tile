@@ -305,6 +305,7 @@ impl Daemon {
                 let _ = std::fs::create_dir_all(paths::log_dir());
                 launch::open(&paths::log_dir());
             }
+            TrayEvent::Update => self.install_update(),
             TrayEvent::Quit => self.quit = true,
             TrayEvent::DisplayChanged => {
                 if let Some(backdrop) = &self.backdrop {
