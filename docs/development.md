@@ -93,6 +93,23 @@ as the patch (`0.1.7`), and the release creates its own tag. To release by hand,
 Actions tab or with `gh workflow run release.yml`. Bump the major or minor in `Cargo.toml` for a
 bigger release.
 
+## Screenshots
+
+The README's screenshots come from `scripts/screenshots.ps1`, which runs a fresh Tile on the
+default config (`examples/default.yml`) with animations off, opens consoles showing files from the
+repo, and captures the dwindle, master and even layouts and four launcher searches into
+`docs/images`. The portrait shot needs a portrait monitor and is kept as it is.
+
+Locally, after `cargo build --release -p tile`, run `.\scripts\screenshots.ps1`. It takes over
+the desktop for about half a minute: a running Tile is stopped first and started again through
+its sign-in task at the end.
+
+On GitHub, run the `Screenshots` workflow from the Actions tab or with
+`gh workflow run screenshots.yml`. It sets a `windows-latest` runner's screen to 2560x1440, takes
+the shots, uploads them as an artifact and opens a pull request with them (the repository's
+Actions settings must allow GitHub Actions to create pull requests). Neither the script, the
+workflow nor new images trigger a release.
+
 ## Documentation
 
 The docs change with the code; [`AGENTS.md`](../AGENTS.md#documentation) lists what goes where

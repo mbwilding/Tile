@@ -12,6 +12,7 @@ python -m yamllint --strict .
 ```
 
 All four must be clean, as CI runs them with warnings denied. `yamllint` is only needed when a YAML file changed.
+`unsafe` is allowed only in `tile-input`, `tile-shell` and `tile-sys`, each block with a `// SAFETY:` comment.
 
 ### From WSL
 
@@ -25,7 +26,10 @@ through WSL's loader and put the toolchain's own `bin` first on the `PATH`:
 
 Swap the cargo command for `test --workspace` and the rest. Agents need the sandbox disabled for
 these calls. `cargo fmt` and `uvx yamllint --strict .` run fine in WSL itself.
-`unsafe` is allowed only in `tile-input`, `tile-shell` and `tile-sys`, each block with a `// SAFETY:` comment.
+
+Programs started this way run in session 0, which has no visible desktop, so nothing that needs the
+screen (`scripts/screenshots.ps1`, clicking through Tile) works from WSL. Those run from a
+terminal on the desktop, or on CI.
 
 ## Documentation
 

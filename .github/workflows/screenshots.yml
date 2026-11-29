@@ -1,0 +1,33 @@
+---
+name: Screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p tile
+      - name: Screen size
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 2560 -Height 1440 -Force
+      - run: ./scripts/screenshots.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: docs/images/*.png
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          branch: screenshots
+          add-paths: docs/images/*.png
+          commit-message: Update the screenshots
+          title: Update the screenshots
+          body: Taken by the Screenshots workflow with the default config and animations off.
+          delete-branch: true
