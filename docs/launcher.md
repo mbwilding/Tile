@@ -193,7 +193,7 @@ Under that are icon buttons, drawn with Windows' own icons (Segoe Fluent Icons, 
 Assets on an older Windows): a row of five for Tile itself, a row of four that open controls
 (plus the [keyboard layout](#keyboard-layout) and an [update](#updates) when there are any), then
 a row of five for the session. Hovering a button shows a tip naming it and, for a switch, whether
-it is on.
+it is on. The config button's tip also shows the version of Tile running.
 The tray icons ([above](#tray-icons)) follow. With neither the bar nor any tray icons there is no
 sidebar, and the search column takes the whole width.
 

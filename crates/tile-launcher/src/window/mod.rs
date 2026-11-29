@@ -85,6 +85,8 @@ pub struct LauncherSettings {
     pub hide: RegexSet,
     /// The font, corners and colours, resolved against the theme.
     pub style: LauncherStyle,
+    /// Tile's version, shown in the config button's tip.
+    pub version: &'static str,
 }
 
 enum Request {

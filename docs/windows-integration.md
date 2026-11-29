@@ -16,7 +16,8 @@ How Tile fits in with Windows, and what it changes.
 
 ## The tray
 
-The menu holds Tile, Remap, Shell and Log, then Open logs and Open config, then Quit.
+The menu starts with the version of Tile running, greyed out. Then come Tile, Remap, Shell and
+Log, then Open logs and Open config, then Quit.
 
 Tile and Remap switch the window manager and the key remapper on or off on their own, and are
 remembered across restarts in the config's `features` section. Tile starts on and Remap off. Shell
@@ -26,15 +27,15 @@ until `--log` is passed: `Tile.exe --log tile=debug` logs every keybind it handl
 
 There is no reload item: Tile reloads the config whenever the file is saved. When the saved file
 has errors, Tile keeps running on the last config that loaded, the tray icon's top left tile
-turns red, its tooltip shows the error, and a **Config error** item at the top of the menu opens
-the config. Saving a fixed file clears it. A broken config at startup does the same, running on
-the built-in defaults. `tile check` prints the full error.
+turns red, its tooltip shows the error, and a **Config error** item under the version at the top
+of the menu opens the config. Saving a fixed file clears it. A broken config at startup does the
+same, running on the built-in defaults. `tile check` prints the full error.
 
 Pausing Tile hands every window back as it was: shown, with its title bar and border. Resuming
 starts again from the windows that are open.
 
-When a newer release is out, an **Update to x.y.z** item with a green arrow sits at the top of the
-menu; see [updates](#updates).
+When a newer release is out, an **Update to x.y.z** item with a green arrow sits under the
+version at the top of the menu; see [updates](#updates).
 
 The same switches and Open config are also buttons in the [launcher's bar](launcher.md#tile-buttons).
 
@@ -58,8 +59,9 @@ Installing downloads the release's `Tile.exe` into a temporary folder, checks it
 SHA-256 GitHub lists for it, and copies it into `C:\Program Files\Tile` the way `tile install`
 does (the running one is moved aside). Tile, which the sign-in task runs elevated, needs no UAC
 prompt for this. The launcher helper is restarted on the new version as the normal user, then Tile
-exits and starts again on it, so windows are retiled as at sign-in. A Tile running without admin
-rights starts the new version's `tile install` instead, which asks for them.
+exits and starts again on it, so windows are retiled as at sign-in. With logging on, the restart is
+logged to `update.log` in the logs folder. A Tile running without admin rights starts the new
+version's `tile install` instead, which asks for them.
 
 A build run from a checkout (`cargo run`) never checks; update it with `tile install`.
 

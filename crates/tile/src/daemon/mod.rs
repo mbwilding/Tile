@@ -199,6 +199,7 @@ fn launcher_settings(loaded: &Loaded) -> LauncherSettings {
         config: loaded.config.launcher.clone(),
         hide: loaded.launcher_hide.clone(),
         style: loaded.config.launcher_style(),
+        version: crate::update::current(),
     }
 }
 
@@ -326,7 +327,7 @@ pub async fn run(
     // Before the remapper: see `Hotkeys`.
     let hotkeys = Hotkeys::start(hotkey_tx).context("failed to install the keyboard hook")?;
     let win_drag = WinDrag::start(drag_tx).context("failed to install the mouse hook")?;
-    let tray = Tray::spawn(tray_tx);
+    let tray = Tray::spawn(tray_tx, crate::update::current());
     let registry = Registry::default();
     tile_platform::start_focus_sink();
     tile_platform::set_antialiasing(loaded.config.theme.antialiasing);

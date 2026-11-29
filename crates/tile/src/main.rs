@@ -78,15 +78,16 @@ fn main() -> anyhow::Result<()> {
         watchdog(pid);
         return Ok(());
     }
-    if let Some(pid) = args.restart_after {
-        update::restart_after(pid);
-        return Ok(());
-    }
     let config_path = args
         .config
         .clone()
         .unwrap_or_else(tile_config::default_path);
     let log_switch = settings::load(&config_path).log;
+    if let Some(pid) = args.restart_after {
+        let _guard = logging::init("update.log", args.log.as_deref(), log_switch);
+        update::restart_after(pid);
+        return Ok(());
+    }
     if args.launcher {
         let _guard = logging::init("launcher.log", args.log.as_deref(), log_switch);
         log_panics(None);

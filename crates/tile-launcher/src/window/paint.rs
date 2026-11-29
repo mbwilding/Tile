@@ -181,7 +181,12 @@ fn paint_tip(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -> w:
         let action = BAR_BUTTONS[i].1;
         (
             layout.buttons[i],
-            action.tip(&s.status, &s.features, s.update.as_deref()),
+            action.tip(
+                &s.status,
+                &s.features,
+                s.update.as_deref(),
+                s.settings.version,
+            ),
         )
     } else if let Some(i) = s.tray_hover {
         match (layout.tray_cell(i), s.tray.get(i)) {

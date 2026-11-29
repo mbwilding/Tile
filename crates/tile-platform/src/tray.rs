@@ -98,6 +98,8 @@ impl Offer {
 
 /// The longest error shown in the menu, in characters.
 const MENU_ERROR_LEN: usize = 60;
+/// Where the config error and update items go: under the version and its separator.
+const BELOW_VERSION: usize = 2;
 /// Windows cuts tray tooltips off at 127 characters.
 const TOOLTIP_LEN: usize = 127;
 
@@ -203,7 +205,7 @@ impl Items {
             (None, Some(_)) => {
                 let _ = self
                     .menu
-                    .prepend_items(&[&self.update, &self.update_separator]);
+                    .insert_items(&[&self.update, &self.update_separator], BELOW_VERSION);
             }
             (Some(_), None) => {
                 let _ = self.menu.remove(&self.update);
@@ -219,7 +221,7 @@ impl Items {
             (None, Some(_)) => {
                 let _ = self
                     .menu
-                    .prepend_items(&[&self.error, &self.error_separator]);
+                    .insert_items(&[&self.error, &self.error_separator], BELOW_VERSION);
             }
             (Some(_), None) => {
                 let _ = self.menu.remove(&self.error);
@@ -245,7 +247,7 @@ impl Items {
     }
 }
 
-fn build(checks: &Checks) -> Result<(TrayIcon, Items), String> {
+fn build(checks: &Checks, version: &str) -> Result<(TrayIcon, Items), String> {
     let tile = CheckMenuItem::new("Tile", true, true, None);
     let remap = CheckMenuItem::new("Remap", true, true, None);
     let shell = CheckMenuItem::new("Shell", true, false, None);
@@ -253,8 +255,11 @@ fn build(checks: &Checks) -> Result<(TrayIcon, Items), String> {
     let open_logs = MenuItem::new("Open logs", true, None);
     let open_config = MenuItem::new("Open config", true, None);
     let quit = MenuItem::new("Quit", true, None);
+    let version = MenuItem::new(format!("Tile {version}"), false, None);
     let menu = Menu::new();
     menu.append_items(&[
+        &version,
+        &PredefinedMenuItem::separator(),
         &tile,
         &remap,
         &shell,
@@ -304,11 +309,11 @@ impl Tray {
     ///
     /// Menu clicks reach the thread through `tray-icon`'s one process-wide handler, so start
     /// only one tray per process.
-    pub fn spawn(tx: mpsc::UnboundedSender<TrayEvent>) -> Self {
+    pub fn spawn(tx: mpsc::UnboundedSender<TrayEvent>, version: &'static str) -> Self {
         let checks = Arc::new(Checks::default());
         let state = checks.clone();
         let thread = WindowThread::spawn("tray", move |requests, mailbox| {
-            run(&tx, &state, requests, &mailbox);
+            run(&tx, &state, version, requests, &mailbox);
         });
         Self { thread, checks }
     }
@@ -400,6 +405,7 @@ impl Items {
 fn run(
     tx: &mpsc::UnboundedSender<TrayEvent>,
     checks: &Arc<Checks>,
+    version: &'static str,
     requests: std_mpsc::Receiver<Request>,
     mailbox: &Mailbox<Request>,
 ) {
@@ -419,7 +425,7 @@ fn run(
         let (wnd, state, checks, mailbox) =
             (wnd.clone(), state.clone(), checks.clone(), mailbox.clone());
         move |_| {
-            match build(&checks) {
+            match build(&checks, version) {
                 Ok(built) => *state.borrow_mut() = Some(built),
                 Err(e) => tracing::error!("failed to create tray icon: {e}"),
             }

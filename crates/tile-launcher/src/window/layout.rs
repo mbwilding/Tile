@@ -69,7 +69,13 @@ impl Shown {
 
 impl BarAction {
     /// The hover tip of the button, saying whether its switch is on.
-    pub(super) fn tip(self, status: &Status, features: &Features, update: Option<&str>) -> String {
+    pub(super) fn tip(
+        self,
+        status: &Status,
+        features: &Features,
+        update: Option<&str>,
+        version: &str,
+    ) -> String {
         let state = |on: bool| if on { "on" } else { "off" };
         match self {
             Self::Panel(group) => {
@@ -87,7 +93,7 @@ impl BarAction {
                 };
                 format!("{name}: {}", state(features.is_on(feature)))
             }
-            Self::Config => "Open config".to_owned(),
+            Self::Config => format!("Open config. Tile {version}"),
             Self::Update => format!("Update to {}", update.unwrap_or("the latest release")),
             Self::Keyboard => status.keyboard_layout().map_or_else(
                 || "Keyboard layout".to_owned(),

@@ -7,6 +7,7 @@
 //! `tile install` does it, which asks for admin rights.
 
 use std::{
+    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -163,8 +164,9 @@ async fn restart_launcher(installed: &Path) {
     }
     let start = tile_platform::headless_command(installed, "--launcher");
     let request = LaunchRequest::Exec {
+        // Not `start /B`: a headless conhost sharing cmd's null handles exits at once.
         command_line: format!(
-            "ping -n {} 127.0.0.1 >nul & start \"\" /B {start}",
+            "ping -n {} 127.0.0.1 >nul & start \"\" {start}",
             LAUNCHER_HANDOVER_SECS + 1
         ),
         hidden: true,
@@ -181,6 +183,7 @@ async fn restart_launcher(installed: &Path) {
 /// `--restart-after <pid>`: waits for the Tile with that process id to exit, then starts this
 /// program in its place, with no console window.
 pub fn restart_after(pid: u32) {
+    tracing::info!("waiting for Tile {pid} to exit before restarting");
     let deadline = std::time::Instant::now() + Duration::from_secs(30);
     // Fails at once when the process has already gone.
     let _ = tile_platform::wait_for_exit(pid);
@@ -191,12 +194,19 @@ pub fn restart_after(pid: u32) {
         std::thread::sleep(Duration::from_millis(100));
     }
     let Ok(exe) = std::env::current_exe() else {
+        tracing::error!("couldn't find this program to restart Tile after updating");
         return;
     };
-    let exe = exe.to_string_lossy().into_owned();
-    let args = ["--headless", exe.as_str()];
-    if let Err(e) = tile_sys::spawn_detached(&tile_platform::conhost(), &args[..]) {
-        tracing::error!("couldn't restart Tile after updating: {e}");
+    // A headless conhost given null standard handles, as `spawn_detached` does, exits at once
+    // without starting Tile, so `start` gives it its own.
+    let start = tile_platform::headless_command(&exe, "");
+    let result = tile_sys::hide_console(
+        std::process::Command::new("cmd").raw_arg(format!("/C start \"\" {start}")),
+    )
+    .spawn();
+    match result {
+        Ok(_) => tracing::info!("restarted Tile {} after updating", current()),
+        Err(e) => tracing::error!("couldn't restart Tile after updating: {e}"),
     }
 }
 
