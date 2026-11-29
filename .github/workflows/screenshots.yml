@@ -16,12 +16,36 @@ jobs:
       - run: cargo build --release -p tile
       - name: Screen size
         run: |
-          foreach ($size in @(@(2560, 1440), @(1920, 1200), @(1920, 1080))) {
-            Set-DisplayResolution -Width $size[0] -Height $size[1] -Force -ErrorAction SilentlyContinue
-            Add-Type -AssemblyName System.Windows.Forms
-            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            if ($bounds.Width -eq $size[0]) { break }
+          # The largest mode the runner's display adapter offers.
+          Add-Type @'
+          using System.Runtime.InteropServices;
+          public static class Modes {
+              [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+              public struct DEVMODE {
+                  [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
+                  public short SpecVersion, DriverVersion, Size, DriverExtra;
+                  public int Fields, X, Y, Orientation, FixedOutput;
+                  public short Color, Duplex, YResolution, TTOption, Collate;
+                  [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string FormName;
+                  public short LogPixels;
+                  public int BitsPerPel, PelsWidth, PelsHeight, DisplayFlags, DisplayFrequency;
+              }
+              [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+              public static extern bool EnumDisplaySettings(string device, int mode, ref DEVMODE devMode);
           }
+          '@
+          $sizes = for ($i = 0; ; $i++) {
+            $mode = New-Object Modes+DEVMODE
+            $mode.Size = [Runtime.InteropServices.Marshal]::SizeOf($mode)
+            if (-not [Modes]::EnumDisplaySettings($null, $i, [ref]$mode)) { break }
+            [pscustomobject]@{ Width = $mode.PelsWidth; Height = $mode.PelsHeight }
+          }
+          $sizes = $sizes | Sort-Object Width, Height -Unique
+          Write-Host "modes: $(($sizes | ForEach-Object { "$($_.Width)x$($_.Height)" }) -join ', ')"
+          $best = $sizes | Sort-Object { $_.Width * $_.Height } | Select-Object -Last 1
+          Set-DisplayResolution -Width $best.Width -Height $best.Height -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           Write-Host "screen is $($bounds.Width)x$($bounds.Height)"
       - name: Edge without its first run screens
         run: |
