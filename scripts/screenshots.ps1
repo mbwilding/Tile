@@ -113,7 +113,7 @@ $pages = @(
     @($kept, 'https://github.com/mbwilding/Tile'),
     @($kept, 'https://doc.rust-lang.org/book/'),
     @($kept, 'https://learn.microsoft.com/en-us/windows/'),
-    @($extra, 'https://www.rust-lang.org/'),
+    @($extra, 'https://github.com/mbwilding/Tile/blob/main/docs/layouts.md'),
     @($extra, 'https://docs.rs/tokio/latest/tokio/')
 )
 
