@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   screenshots:
@@ -32,11 +31,15 @@ jobs:
           path: |
             docs/images/*.png
             target/screenshot-logs/
-      - uses: peter-evans/create-pull-request@v8
-        with:
-          branch: screenshots
-          add-paths: docs/images/*.png
-          commit-message: Update the screenshots
-          title: Update the screenshots
-          body: Taken by the Screenshots workflow with the default config and animations off.
-          delete-branch: true
+      - name: Commit
+        run: |
+          git add docs/images/*.png
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host 'the screenshots are unchanged'
+            exit 0
+          }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update the screenshots'
+          git push origin HEAD:main

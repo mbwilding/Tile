@@ -105,10 +105,10 @@ the desktop for about half a minute: a running Tile is stopped first and started
 its sign-in task at the end.
 
 On GitHub, run the `Screenshots` workflow from the Actions tab or with
-`gh workflow run screenshots.yml`. It sets a `windows-latest` runner's screen to 2560x1440, takes
-the shots, uploads them as an artifact and opens a pull request with them (the repository's
-Actions settings must allow GitHub Actions to create pull requests). Neither the script, the
-workflow nor new images trigger a release.
+`gh workflow run screenshots.yml`. It sets a `windows-latest` runner's screen to the largest of
+2560x1440, 1920x1200 and 1920x1080 it accepts (1920x1080 on today's runners), takes the shots,
+uploads them as an artifact and commits any that changed straight to `main`. Neither the script,
+the workflow nor new images trigger a release.
 
 ## Documentation
 
