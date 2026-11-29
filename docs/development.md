@@ -96,7 +96,7 @@ bigger release.
 ## Screenshots
 
 The README's screenshots come from `scripts/screenshots.ps1`, which runs a fresh Tile on the
-default config (`examples/default.yml`) with animations off, opens consoles showing files from the
+default config (`examples/default.yml`) with tiling switched on and animations off, opens consoles showing files from the
 repo, and captures the dwindle, master and even layouts and four launcher searches into
 `docs/images`. The portrait shot needs a portrait monitor and is kept as it is.
 

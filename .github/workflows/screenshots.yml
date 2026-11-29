@@ -31,7 +31,7 @@ jobs:
           name: screenshots
           path: |
             docs/images/*.png
-            ~/AppData/Local/Tile/logs/
+            target/screenshot-logs/
       - uses: peter-evans/create-pull-request@v8
         with:
           branch: screenshots

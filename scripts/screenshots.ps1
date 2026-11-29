@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Takes the README's screenshots with the default config, animations off, into docs\images.
+Takes the README's screenshots with the default config (tiling on, animations off) into docs\images.
 
 .DESCRIPTION
 Runs a fresh Tile from -Exe on its own config, opens console windows showing files from the
@@ -70,11 +70,15 @@ function Save-Shot([string]$Name, [System.Drawing.Rectangle]$Area) {
     Write-Host "saved $Name.png ($($Area.Width)x$($Area.Height))"
 }
 
-# The default config, with animations off so nothing is caught mid-move, and no update check.
+# The default config with tiling switched on (it starts off), animations off so nothing is caught
+# mid-move, and no update check.
 $config = Get-Content (Join-Path $root 'examples\default.yml') -Raw
-$edited = $config -replace '(?m)^(animations:\r?\n  enabled: )true', '${1}false' `
+$edited = $config -replace '(?m)^(features:\r?\n  tile: )false', '${1}true' `
+    -replace '(?m)^(animations:\r?\n  enabled: )true', '${1}false' `
     -replace '(?m)^(  update: )notify', '${1}off'
-if ($edited -notmatch '(?m)^animations:\r?\n  enabled: false' -or $edited -notmatch '(?m)^  update: off') {
+if ($edited -notmatch '(?m)^features:\r?\n  tile: true' -or
+    $edited -notmatch '(?m)^animations:\r?\n  enabled: false' -or
+    $edited -notmatch '(?m)^  update: off') {
     throw 'examples\default.yml no longer has the lines this script edits'
 }
 $configPath = Join-Path $work 'config.yml'
@@ -130,12 +134,12 @@ try {
         Invoke-Tile dispatch launcher | Out-Null
         try {
             Wait-Until {
-                $hwnd = [TileShot]::FindWindow('tile-launcher', $null)
+                $hwnd = [TileShot]::FindWindow($null, 'Tile launcher')
                 $hwnd -ne [IntPtr]::Zero -and [TileShot]::IsWindowVisible($hwnd)
             } 'the launcher to open' 10
         }
         catch {
-            $hwnd = [TileShot]::FindWindow('tile-launcher', $null)
+            $hwnd = [TileShot]::FindWindow($null, 'Tile launcher')
             Write-Warning "$_ (window $hwnd, visible $([TileShot]::IsWindowVisible($hwnd)))"
             Save-Shot "$($shot.Key)-failed" $screen
             $failed = $true
@@ -147,7 +151,7 @@ try {
         }
         Start-Sleep -Milliseconds $SettleMs
         $rect = New-Object TileShot+RECT
-        [TileShot]::GetWindowRect([TileShot]::FindWindow('tile-launcher', $null), [ref]$rect) | Out-Null
+        [TileShot]::GetWindowRect([TileShot]::FindWindow($null, 'Tile launcher'), [ref]$rect) | Out-Null
         $width = ($rect.Right - $rect.Left) * 2
         $height = ($rect.Bottom - $rect.Top) * 2
         $x = [Math]::Max($screen.Left, $rect.Left - ($rect.Right - $rect.Left) / 2)
@@ -166,6 +170,10 @@ finally {
     }
     if ($tile) {
         $tile.WaitForExit(10000) | Out-Null
+    }
+    $logs = Join-Path $env:LOCALAPPDATA 'Tile\logs'
+    if (Test-Path $logs) {
+        Copy-Item $logs (Join-Path $root 'target\screenshot-logs') -Recurse -Force
     }
     if ($wasRunning) {
         Write-Host 'starting Tile again'
