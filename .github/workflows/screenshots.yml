@@ -30,6 +30,13 @@ jobs:
           Set-ItemProperty $policies HideFirstRunExperience 1
           Set-ItemProperty $policies BrowserSignin 0
           Get-ChildItem "$env:SystemRoot\Web\Wallpaper\Windows" | Format-Table Name, Length
+      - name: Second keyboard layout
+        run: |
+          # So the launcher shows its keyboard layout button; US stays first, the one in use.
+          $languages = Get-WinUserLanguageList
+          $languages[0].InputMethodTips.Add('0409:00010409')
+          Set-WinUserLanguageList $languages -Force
+          Get-WinUserLanguageList | Format-List LanguageTag, InputMethodTips
       - name: Explorer off
         run: |
           $winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
