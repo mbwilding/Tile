@@ -36,8 +36,6 @@ keep their order when you do.
 Every monitor has its own workspaces, and Tile remembers the layout you last used on each one,
 so a portrait monitor can stay on stacked rows.
 
-![A portrait monitor with three windows stacked in equal rows](docs/images/portrait.png)
-
 ### The launcher
 
 `Win+R` searches everything Start lists, then goes further: it runs command lines, runs Tile

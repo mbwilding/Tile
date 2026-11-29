@@ -5,8 +5,7 @@ Takes the README's screenshots with the default config (tiling on, animations of
 .DESCRIPTION
 Runs a fresh Tile from -Exe on its own config with Windows 11's dark wallpaper, opens Microsoft
 Edge app windows on a few web pages, and captures each layout and the launcher. A Tile that is
-already running is stopped first and started again at the end through its sign-in task. The
-portrait shot needs a portrait monitor, so it is left as it is.
+already running is stopped first and started again at the end through its sign-in task.
 
 .EXAMPLE
 cargo build --release -p tile; .\scripts\screenshots.ps1
@@ -155,15 +154,17 @@ try {
         Start-Sleep -Seconds 4
     }
     Start-Sleep -Seconds 4
-    foreach ($layout in 'dwindle', 'master') {
-        Invoke-Tile dispatch layout $layout | Out-Null
+    # Each layout's biggest window is at its left, and focused shows its border off best.
+    function Save-Layout([string]$Layout) {
+        Invoke-Tile dispatch layout $Layout | Out-Null
+        1..4 | ForEach-Object { Invoke-Tile dispatch movefocus l | Out-Null }
         Start-Sleep -Milliseconds $SettleMs
-        Save-Shot $layout $screen
+        Save-Shot $Layout $screen
     }
+    Save-Layout dwindle
+    Save-Layout master
     Stop-Profile $extra
-    Invoke-Tile dispatch layout even | Out-Null
-    Start-Sleep -Milliseconds $SettleMs
-    Save-Shot even $screen
+    Save-Layout even
 
     # The launcher over an empty workspace.
     $frameHeight = 0

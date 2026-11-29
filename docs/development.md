@@ -99,7 +99,7 @@ The README's screenshots come from `scripts/screenshots.ps1`, which runs a fresh
 default config (`examples/default.yml`) with tiling switched on, animations off and Windows 11's
 dark wallpaper, opens Microsoft Edge app windows on a few web pages, and captures the dwindle and
 master layouts with five windows, even with three, and four launcher searches into `docs/images`.
-The portrait shot needs a portrait monitor and is kept as it is.
+Each layout is shot with its biggest window focused, to show the focus border.
 
 Locally, after `cargo build --release -p tile`, run `.\scripts\screenshots.ps1`. It takes over
 the desktop for about half a minute: a running Tile is stopped first and started again through
