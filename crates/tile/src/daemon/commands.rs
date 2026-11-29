@@ -40,7 +40,7 @@ impl Daemon {
     /// Opens the config file, its folder or the logs.
     fn open_target(&self, target: OpenTarget) {
         match target {
-            OpenTarget::Config => launch::open(&self.config_path),
+            OpenTarget::Config => self.open_config(),
             OpenTarget::Folder => {
                 if let Some(folder) = self.config_path.parent() {
                     launch::open(folder);

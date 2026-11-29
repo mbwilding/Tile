@@ -50,6 +50,7 @@ or contains `: ` or ` #`, and around numbers meant as text (`"2"`).
 | `disable_click_to_do` | `true` | Switch off Click to Do, whose glow shows whenever Win is held (Copilot+ PCs). |
 | `disable_start_menu` | `false` | Releasing Win on its own doesn't open the Start menu. Win combos and binds are unaffected. See [Windows integration](windows-integration.md). |
 | `update` | `notify` | New releases: `notify` offers them in the tray menu and the launcher, `auto` installs them as soon as they are found, `off` never checks. See [updates](windows-integration.md#updates). |
+| `editor` | unset | Command that opens the config file from the tray, the launcher and `open config`, with the file's path added in quotes, such as `wtd.exe nvim` or `code`. Unset opens it with the program Windows associates with `.yml` files. |
 
 ### `theme`
 
@@ -289,6 +290,7 @@ general:
   disable_click_to_do: true     # switch off Click to Do
   disable_start_menu: false     # Win on its own doesn't open Start
   update: notify                # notify | auto | off
+  # editor: wtd.exe nvim        # opens the config; unset uses the .yml file association
 
 # Shared by the borders, the launcher and the workspace indicator, unless they set their own.
 theme:

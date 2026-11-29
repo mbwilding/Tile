@@ -144,6 +144,14 @@ pub fn open(path: &Path) {
     exec(&format!("\"{}\"", path.display()));
 }
 
+/// Opens a file with `editor`, or with its default program when that is unset.
+pub fn edit(path: &Path, editor: Option<&str>) {
+    match editor.map(str::trim).filter(|e| !e.is_empty()) {
+        Some(editor) => exec(&format!("{editor} \"{}\"", path.display())),
+        None => open(path),
+    }
+}
+
 /// How long `tile --shell` waits for the sign-in task to start Tile.
 const SHELL_WAIT: Duration = Duration::from_secs(30);
 

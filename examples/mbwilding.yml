@@ -14,6 +14,7 @@ general:
   gaps_in: 10 # 20
   gaps_out: 10 # 20
   border_width: 0
+  editor: wtd.exe nvim
 
 animations:
   enabled: false

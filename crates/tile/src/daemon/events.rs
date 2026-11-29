@@ -328,7 +328,10 @@ impl Daemon {
         if let Err(e) = tile_config::create_if_missing(&self.config_path) {
             tracing::warn!("could not create {}: {e}", self.config_path.display());
         }
-        launch::open(&self.config_path);
+        launch::edit(
+            &self.config_path,
+            self.loaded.config.general.editor.as_deref(),
+        );
     }
 
     /// Shows the tray's switches in the launcher's bar too.

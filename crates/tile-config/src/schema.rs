@@ -477,6 +477,9 @@ pub struct General {
     pub disable_start_menu: bool,
     /// What Tile does about new releases on GitHub.
     pub update: UpdateMode,
+    /// The command that opens the config file, which is appended to it in quotes. Unset opens
+    /// it with the program Windows associates with `.yml` files.
+    pub editor: Option<String>,
 }
 
 impl Default for General {
@@ -500,6 +503,7 @@ impl Default for General {
             disable_click_to_do: true,
             disable_start_menu: false,
             update: UpdateMode::default(),
+            editor: None,
         }
     }
 }
