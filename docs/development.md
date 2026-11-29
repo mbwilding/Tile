@@ -29,11 +29,11 @@ needs.
 cargo release                        # builds Tile.exe in release
 cargo deploy                         # installs and starts it (one UAC prompt)
 cargo run --release                  # runs it without installing
-.	argetelease\Tile.exe -c my.yml  # runs it with another config file
+.\target\release\Tile.exe -c my.yml  # runs it with another config file
 ```
 
 To update an install from a checkout, run `cargo release` and `cargo deploy` again, or
-`tile install` from the checkout: the installed `tile` installs the build in `.	argetelease`.
+`tile install` from the checkout: the installed `tile` installs the build in `.\target\release`.
 Releases also carry `Tile-Setup-<version>.exe`, built from `installer/tile.iss` (Inno Setup),
 which runs `tile install` and adds Tile to Apps & features, where Uninstall runs `tile uninstall`.
 
@@ -81,7 +81,8 @@ apply. That keeps the layouts and dispatchers testable without Windows.
 
 Every pull request runs the `CI` workflow: `yamllint --strict .` (rules in `.yamllint.yml`),
 `cargo fmt --check`, clippy with warnings denied, and the tests, the same checks as
-[`AGENTS.md`](../AGENTS.md). Pushes to `main` run them in the `Release` workflow, before it builds.
+[`AGENTS.md`](../AGENTS.md). Pushes to `main` run them in the `Release` workflow, alongside the build,
+and nothing is published unless both pass.
 
 ## Releasing
 
