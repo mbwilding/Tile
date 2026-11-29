@@ -30,6 +30,10 @@ keep their order when you do.
 | --- | --- |
 | ![Dwindle](docs/images/dwindle.png) | ![Master and stack](docs/images/master.png) |
 | **Dwindle**: every new window splits the focused one | **Master/stack**: one big window, the rest stacked beside it |
+| ![Scrolling](docs/images/scrolling.png) | ![Even](docs/images/even.png) |
+| **Scrolling**: an endless strip of columns, scrolled to the focus | **Even**: equal shares, side by side |
+
+[Layouts](docs/layouts.md) has them all.
 
 ### Built for big and odd-shaped screens
 

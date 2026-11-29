@@ -13,6 +13,19 @@ the windows keep their order when you switch. Options are in
 | `scrolling` | An endless horizontal strip of columns, scrolled to keep the focus in view, as in niri or hyprscroller. Columns can hold several windows (`consumewindow`, `expelwindow`), and columns scrolled off screen are hidden. A column at the edge shows cut off at the monitor's edge, never on the next monitor. See [Scrolling](#scrolling). |
 | `even` | Every window gets an equal share: side by side on a landscape monitor, stacked as equal rows on a portrait one. Resizing does nothing, since every share is equal. |
 
+## What they look like
+
+The same five windows in each layout (three in `even`), with the focused one's border lit.
+
+| | |
+| --- | --- |
+| ![Five windows in the dwindle layout](images/dwindle.png) | ![Five windows in the master layout](images/master.png) |
+| **dwindle** | **master** |
+| ![Five windows in the scrolling layout, two columns in view](images/scrolling.png) | ![The focused window filling the screen in the monocle layout](images/monocle.png) |
+| **scrolling**: two columns in view, the rest scrolled off to the right | **monocle** |
+| ![Three windows side by side in the even layout](images/even.png) | |
+| **even** | |
+
 ## Scrolling
 
 A lone window takes the whole area. Each new window opens in a column of its own to the right of the focused one, `scrolling.proportion`

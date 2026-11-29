@@ -168,6 +168,8 @@ try {
     }
     Save-Layout dwindle
     Save-Layout master
+    Save-Layout scrolling
+    Save-Layout monocle
     Stop-Profile $extra
     Save-Layout even
 
