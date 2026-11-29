@@ -705,6 +705,9 @@ fn run(
                     redraw(wnd.hwnd(), false);
                     return;
                 }
+                BarAction::Battery => {
+                    LauncherEvent::System(Action::Open("control.exe powercfg.cpl"))
+                }
                 BarAction::Config => LauncherEvent::OpenConfig,
                 BarAction::Update => LauncherEvent::Dispatch(Command::Update),
                 BarAction::Power(power) => LauncherEvent::System(Action::Power(power)),

@@ -302,6 +302,7 @@ impl State {
     /// Which of the bar's buttons that come and go are shown now.
     pub(super) fn shown_buttons(&self) -> Shown {
         Shown {
+            battery: self.status.battery.is_some(),
             keyboard: self.status.keyboard_layout().is_some(),
             update: self.update.is_some(),
         }

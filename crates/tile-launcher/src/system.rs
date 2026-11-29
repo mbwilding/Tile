@@ -406,7 +406,8 @@ fn radio_entry(
     ))
 }
 
-fn battery_subtitle(b: &Battery) -> String {
+/// What the battery is doing: charging, plugged in, or how long it has left.
+pub(crate) fn battery_subtitle(b: &Battery) -> String {
     if b.charging {
         "Charging".to_owned()
     } else if b.plugged_in {

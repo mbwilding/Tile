@@ -2,7 +2,10 @@
 
 use std::{collections::HashMap, path::PathBuf};
 
+use tile_config::Color;
+
 use tile_platform::{colorref, fill_round, fill_round_bordered, make_font, mix, scale, text};
+
 use tile_shell::{Icon, notify::IconImage};
 use winsafe::{self as w, co, guard::DeleteObjectGuard};
 
@@ -22,6 +25,8 @@ struct Fonts {
     bold: DeleteObjectGuard<w::HFONT>,
     /// Smaller, for the bar's date.
     date: DeleteObjectGuard<w::HFONT>,
+    /// Bold, for the battery's charge on its button.
+    battery: DeleteObjectGuard<w::HFONT>,
     /// Windows' icon font, for the bar's buttons.
     icons: DeleteObjectGuard<w::HFONT>,
     /// The icon font again, for the pictures of rows that have none of their own.
@@ -44,6 +49,7 @@ impl Fonts {
                     small: plain(),
                     bold: plain(),
                     date: plain(),
+                    battery: plain(),
                     icons: plain(),
                     row_icons: plain(),
                 }
@@ -58,6 +64,7 @@ impl Fonts {
             small: make_font(face, sizes.small, false)?,
             bold: make_font(face, sizes.time, true)?,
             date: make_font(face, sizes.date, false)?,
+            battery: make_font(face, sizes.battery, true)?,
             icons: make_font(icon_face(), sizes.icons, false)?,
             row_icons: make_font(icon_face(), sizes.row_icons, false)?,
         })
@@ -172,6 +179,45 @@ pub(super) fn paint(
 ) -> w::SysResult<()> {
     paint_content(s, res, dc, client)?;
     paint_tip(s, res, dc, client)
+}
+
+/// The charged part of the battery's button, and its text there.
+const BATTERY_FILL: Color = Color::rgb(0x4c, 0xaf, 0x50);
+const BATTERY_TEXT: Color = Color::rgb(0x0b, 0x1f, 0x0c);
+
+/// The battery's button, outlined in `colour` and filled inside that with green from the left as
+/// far as it is charged, its charge over that in a colour that reads on both the green and the
+/// rest. `border` is the outline's width, and the gap inside it.
+fn paint_battery(
+    dc: &w::HDC,
+    font: &w::HFONT,
+    (rect, radius, border): (w::RECT, i32, i32),
+    percent: u8,
+    (fill, colour): (Color, Color),
+) -> w::SysResult<()> {
+    let label = percent.to_string();
+    let centred = co::DT::CENTER | co::DT::VCENTER;
+    fill_round_bordered(dc, rect, radius, fill, colour, border)?;
+    let inset = 2 * border;
+    let cell = w::RECT {
+        left: rect.left + inset,
+        top: rect.top + inset,
+        right: rect.right - inset,
+        bottom: rect.bottom - inset,
+    };
+    let edge = cell.left + (cell.right - cell.left) * i32::from(percent.min(100)) / 100;
+    let saved = dc.SaveDC()?;
+    dc.IntersectClipRect(w::RECT {
+        right: edge,
+        ..rect
+    })?;
+    fill_round(dc, cell, (radius - 2 * inset).max(0), BATTERY_FILL)?;
+    text(dc, font, BATTERY_TEXT, &label, rect, centred)?;
+    dc.RestoreDC(saved)?;
+    let saved = dc.SaveDC()?;
+    dc.IntersectClipRect(w::RECT { left: edge, ..rect })?;
+    text(dc, font, colour, &label, rect, centred)?;
+    dc.RestoreDC(saved)
 }
 
 /// The hover tip of the bar button or tray icon under the pointer, over everything else.
@@ -349,7 +395,10 @@ fn paint_content(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -
                 BarAction::Panel(group) => group.is_on(&s.status) == Some(true),
                 BarAction::Feature(feature) => s.features.is_on(*feature),
                 BarAction::Update => true,
-                BarAction::Power(_) | BarAction::Config | BarAction::Keyboard => false,
+                BarAction::Power(_)
+                | BarAction::Config
+                | BarAction::Keyboard
+                | BarAction::Battery => false,
             };
             let off = matches!(action, BarAction::Panel(_) | BarAction::Feature(_)) && !active;
             let (fill, colour) = if active {
@@ -359,6 +408,11 @@ fn paint_content(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -
             } else {
                 (idle, if off { style.dimmed } else { style.foreground })
             };
+            if let (BarAction::Battery, Some(b)) = (action, &s.status.battery) {
+                let shape = (*rect, scale(10), scale(2));
+                paint_battery(dc, &fonts.battery, shape, b.percent, (fill, colour))?;
+                continue;
+            }
             fill_round(dc, *rect, scale(10), fill)?;
             if let (BarAction::Keyboard, Some(layout)) = (action, s.status.keyboard_layout()) {
                 text(dc, &fonts.bold, colour, &layout.short, *rect, centred)?;

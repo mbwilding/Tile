@@ -338,6 +338,16 @@ Action Center to fall back on, a dismissed or missed popup currently has nowhere
 shell mode; a small in-memory notification history shown from the launcher would close that gap,
 but wasn't built in this change.
 
+### Low battery
+
+On a machine with a battery, Tile reads it every 30 seconds and shows a popup of its own when it
+runs down to [`general.low_battery`](configuration.md#general) percent (20 by default), saying
+how much is left and roughly how long that lasts, then a **Battery critically low** popup at half
+of that. Each shows once per discharge: plugging in starts over. It uses the same popup window as
+notifications but shows even while those popups are off, so it works with Explorer running too.
+`togglednd` mutes it like any other popup, and `low_battery: 0` switches it off. The
+[launcher](launcher.md#battery)'s bar shows the charge.
+
 ## Secure desktops
 
 No program sees keys on the lock screen, UAC prompts or Ctrl+Alt+Del. The remapper resets on lock

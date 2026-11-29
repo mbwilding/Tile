@@ -73,8 +73,8 @@ pub struct ToastSettings {
 
 enum Request {
     /// A notification to show, the monitor work area to show it in, and a duration override from
-    /// `notifications.filter`, if any matched.
-    Show(Notification, Rect, Option<u64>),
+    /// `notifications.filter`, if any matched. The last field shows it even with popups off.
+    Show(Notification, Rect, Option<u64>, bool),
     Settings(Box<ToastSettings>),
     Quit,
 }
@@ -102,7 +102,13 @@ impl Toast {
     /// Queues `notification` to show in `area` (a monitor's work area), unless popups are off.
     /// `duration_override` replaces `notifications.duration_ms` for this one popup.
     pub fn show(&self, notification: Notification, area: Rect, duration_override: Option<u64>) {
-        self.send(Request::Show(notification, area, duration_override));
+        self.send(Request::Show(notification, area, duration_override, false));
+    }
+
+    /// Queues a notification of Tile's own, such as a low battery, to show in `area`. It shows
+    /// even while popups of other apps' notifications are off.
+    pub fn show_own(&self, notification: Notification, area: Rect) {
+        self.send(Request::Show(notification, area, None, true));
     }
 
     /// Applies new settings. Already-queued notifications keep showing.
@@ -529,9 +535,9 @@ fn run(
             let mut changed = false;
             while let Ok(request) = requests.try_recv() {
                 match request {
-                    Request::Show(notification, area, duration_override) => {
+                    Request::Show(notification, area, duration_override, own) => {
                         let mut s = state.borrow_mut();
-                        if !s.settings.enabled {
+                        if !s.settings.enabled && !own {
                             continue;
                         }
                         s.queue.push_back(Pending {

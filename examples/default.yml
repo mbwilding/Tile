@@ -23,6 +23,7 @@ general:
   disable_start_menu: false # Win on its own doesn't open Start
   update: notify # notify | auto | off
   # editor: wtd.exe nvim # opens the config; unset uses the .yml file association
+  low_battery: 20 # % at which to warn of a low battery, again at half; 0 never
 
 # Shared by the borders, the launcher and the workspace indicator, unless they set their own.
 theme:

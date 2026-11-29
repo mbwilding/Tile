@@ -3,6 +3,7 @@
 //! concern into the submodules.
 
 mod apply;
+mod battery;
 mod commands;
 mod events;
 mod lifecycle;
@@ -41,6 +42,7 @@ use tokio::{
 };
 
 use self::{
+    battery::BatteryWatch,
     lock::WinL,
     smartscreen::SmartScreen,
     tracked::Tracked,
@@ -192,6 +194,8 @@ struct Daemon {
     /// Checking for and installing new releases.
     updates: Updates,
     update_tx: UnboundedSender<UpdateMsg>,
+    /// Warning when the battery runs low.
+    battery: BatteryWatch,
 }
 
 fn launcher_settings(loaded: &Loaded) -> LauncherSettings {
@@ -409,7 +413,9 @@ pub async fn run(
         cursor_check_at: None,
         updates: Updates::default(),
         update_tx,
+        battery: BatteryWatch::default(),
     };
+    daemon.battery.check_at = Some(Instant::now());
     daemon.tray.set_tile_paused(daemon.paused);
     daemon.tray.set_remap_paused(daemon.remap_paused);
     daemon.install_binds();
@@ -494,6 +500,7 @@ impl Daemon {
                 () = until(self.win_l.relock_at) => self.relock(),
                 () = until(self.wallpaper_at) => self.change_wallpaper(WallpaperAction::Next),
                 () = until(self.updates.check_at) => self.check_for_update(),
+                () = until(self.battery.check_at) => self.check_battery(),
                 Some(msg) = rx.updates.recv() => self.on_update(msg),
                 () = until(self.heal_at) => {
                     self.heal_at = None;

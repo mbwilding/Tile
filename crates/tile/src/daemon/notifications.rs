@@ -89,15 +89,18 @@ impl Daemon {
         if outcome.mute {
             return;
         }
-        let area = self
-            .desktops
+        if let Some(area) = self.notification_area() {
+            self.toast.show(notification, area, outcome.duration_ms);
+        }
+    }
+
+    /// The work area popups show in: the focused monitor's, or the first one's.
+    pub(super) fn notification_area(&self) -> Option<tile_core::Rect> {
+        self.desktops
             .current_ref()
             .focused_monitor()
             .map(|m| m.work_area)
-            .or_else(|| tile_platform::monitors().first().map(|m| m.work_area));
-        if let Some(area) = area {
-            self.toast.show(notification, area, outcome.duration_ms);
-        }
+            .or_else(|| tile_platform::monitors().first().map(|m| m.work_area))
     }
 
     /// A popup was clicked: brings its app to the front, like clicking its taskbar button. A

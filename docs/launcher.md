@@ -191,7 +191,8 @@ box and the results beside it. At its top the bar shows the time in bold with se
 while the launcher is open, with the date under it; they never change to show anything else.
 Under that are icon buttons, drawn with Windows' own icons (Segoe Fluent Icons, or Segoe MDL2
 Assets on an older Windows): a row of five for Tile itself, a row of four that open controls
-(plus the [keyboard layout](#keyboard-layout) and an [update](#updates) when there are any), then
+(plus the [battery](#battery), the [keyboard layout](#keyboard-layout) and an [update](#updates)
+when there are any), then
 a row of five for the session. Hovering a button shows a tip naming it and, for a switch, whether
 it is on. The config button's tip also shows the version of Tile running.
 The tray icons ([above](#tray-icons)) follow. With neither the bar nor any tray icons there is no
@@ -232,6 +233,16 @@ Picking an output or input device makes it the default for every role. The launc
 after a change so you can make more, and the list catches up a moment later; opening Settings
 closes it. Windows has no way to connect a Bluetooth device from outside Settings, so a paired
 device's row opens Settings.
+
+### Battery
+
+On a machine with a battery, the controls row also has a button drawn like one: an outline that
+fills with green from the left as far as the battery is charged, with the percentage in bold over
+it. The digits are dark over the green and in the text colour beside it, and sized so `100` fits,
+so they stay readable at any charge and font size. Its tip says whether it is charging or plugged
+in, or how long Windows estimates it has left. A click opens Power Options (`powercfg.cpl`) and
+closes the launcher. Tile also warns with a popup when the battery runs low; see
+[low battery](windows-integration.md#low-battery).
 
 ### Keyboard layout
 

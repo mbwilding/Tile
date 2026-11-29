@@ -480,6 +480,9 @@ pub struct General {
     /// The command that opens the config file, which is appended to it in quotes. Unset opens
     /// it with the program Windows associates with `.yml` files.
     pub editor: Option<String>,
+    /// Warn with a popup when the battery, running down, falls to this percentage, and again at
+    /// half of it. 0 never warns.
+    pub low_battery: u8,
 }
 
 impl Default for General {
@@ -504,6 +507,7 @@ impl Default for General {
             disable_start_menu: false,
             update: UpdateMode::default(),
             editor: None,
+            low_battery: 20,
         }
     }
 }
