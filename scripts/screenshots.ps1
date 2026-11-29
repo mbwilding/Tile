@@ -134,12 +134,12 @@ try {
         Invoke-Tile dispatch launcher | Out-Null
         try {
             Wait-Until {
-                $hwnd = [TileShot]::FindWindow($null, 'Tile launcher')
+                $hwnd = [TileShot]::FindWindow([NullString]::Value, 'Tile launcher')
                 $hwnd -ne [IntPtr]::Zero -and [TileShot]::IsWindowVisible($hwnd)
             } 'the launcher to open' 10
         }
         catch {
-            $hwnd = [TileShot]::FindWindow($null, 'Tile launcher')
+            $hwnd = [TileShot]::FindWindow([NullString]::Value, 'Tile launcher')
             Write-Warning "$_ (window $hwnd, visible $([TileShot]::IsWindowVisible($hwnd)))"
             Save-Shot "$($shot.Key)-failed" $screen
             $failed = $true
@@ -151,7 +151,7 @@ try {
         }
         Start-Sleep -Milliseconds $SettleMs
         $rect = New-Object TileShot+RECT
-        [TileShot]::GetWindowRect([TileShot]::FindWindow($null, 'Tile launcher'), [ref]$rect) | Out-Null
+        [TileShot]::GetWindowRect([TileShot]::FindWindow([NullString]::Value, 'Tile launcher'), [ref]$rect) | Out-Null
         $width = ($rect.Right - $rect.Left) * 2
         $height = ($rect.Bottom - $rect.Top) * 2
         $x = [Math]::Max($screen.Left, $rect.Left - ($rect.Right - $rect.Left) / 2)
