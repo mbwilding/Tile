@@ -21,8 +21,13 @@ fn main() {
         let res = out.join("tile-icon.res");
         std::fs::write(&res, icon_resource()).expect("unable to write the icon resource");
         println!("cargo:rustc-link-arg-bins={}", res.display());
-        // Beside the built exe, for the installer to use as its own icon.
-        if let Some(profile) = out.ancestors().nth(3) {
+        // Beside the built exe, for the installer to use as its own icon. Found by name, as the
+        // depth of OUT_DIR below the profile directory differs between Cargo versions.
+        let profile_name = std::env::var_os("PROFILE").expect("PROFILE");
+        if let Some(profile) = out
+            .ancestors()
+            .find(|dir| dir.file_name() == Some(profile_name.as_os_str()))
+        {
             std::fs::write(profile.join("Tile.ico"), icon_file())
                 .expect("unable to write the icon file");
         }
