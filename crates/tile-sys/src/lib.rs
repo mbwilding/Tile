@@ -7,6 +7,7 @@
 pub mod app_id;
 pub mod devices;
 pub mod http;
+pub mod keyboard;
 pub mod notifications;
 mod process;
 pub mod wifi;

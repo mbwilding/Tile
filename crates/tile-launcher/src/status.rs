@@ -13,7 +13,7 @@ fn clock() -> String {
     format_clock(t.wYear, t.wMonth, t.wDay, t.wDayOfWeek, t.wHour, t.wMinute)
 }
 
-/// Reads the audio, battery, network and radios. Some calls wait on Windows, so call this off
+/// Reads the audio, battery, network, radios and keyboard layouts. Some calls wait on Windows, so call this off
 /// the UI thread.
 pub fn status() -> Status {
     let bluetooth = sys::radio(RadioKind::Bluetooth);
@@ -34,6 +34,8 @@ pub fn status() -> Status {
         bluetooth,
         clock: Some(clock()),
         recycle_bin: tile_sys::recycle_bin_items(),
+        keyboards: tile_sys::keyboard::layouts(),
+        keyboard: Some(tile_sys::keyboard::current()),
     }
 }
 
@@ -51,6 +53,7 @@ pub fn apply(action: &Action) -> bool {
         Action::WifiConnect(profile) => wifi::connect(profile),
         Action::WifiDisconnect => wifi::disconnect(),
         Action::EmptyRecycleBin => tile_sys::empty_recycle_bin(),
+        Action::SetKeyboard(hkl) => tile_sys::keyboard::activate(*hkl),
         Action::Open(_) | Action::Power(_) | Action::Tile(_) | Action::DisplayOff => false,
     }
 }

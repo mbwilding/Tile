@@ -8,7 +8,7 @@ use winsafe as w;
 
 use super::{
     LauncherEvent, LauncherSettings,
-    layout::{FontSizes, Layout},
+    layout::{FontSizes, Layout, Shown},
     popups::MenuWatch,
 };
 use crate::{
@@ -299,13 +299,21 @@ impl State {
         self.height_for(width, rows)
     }
 
+    /// Which of the bar's buttons that come and go are shown now.
+    pub(super) fn shown_buttons(&self) -> Shown {
+        Shown {
+            keyboard: self.status.keyboard_layout().is_some(),
+            update: self.update.is_some(),
+        }
+    }
+
     pub(super) fn layout(&self, client: w::RECT) -> Layout {
         Layout::new(
             self.config(),
             self.font_sizes(),
             self.dpi,
             self.tray.len(),
-            self.update.is_some(),
+            self.shown_buttons(),
             client,
         )
     }

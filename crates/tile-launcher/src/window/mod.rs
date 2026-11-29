@@ -91,7 +91,7 @@ enum Request {
     Toggle(Option<Rect>),
     Settings(Box<LauncherSettings>),
     Apps(Vec<App>),
-    System(system::Status),
+    System(Box<system::Status>),
     Features(Features),
     Update(Option<String>),
     Quit,
@@ -281,7 +281,7 @@ fn run(
         Request::Apps(list_apps())
     });
     let refresh_status = background_reader("launcher system", mailbox.clone(), || {
-        Request::System(status::status())
+        Request::System(Box::new(status::status()))
     });
 
     wnd.on().wm_create({
@@ -409,8 +409,8 @@ fn run(
                     }
                     Request::System(status) => {
                         let mut s = state.borrow_mut();
-                        if status != s.status {
-                            s.status = status;
+                        if *status != s.status {
+                            s.status = *status;
                             // Something typed may match rows that weren't known when it was
                             // typed. Re-ranking resets the selection, so it is put back.
                             if !s.query.text().trim().is_empty() || s.panel.is_some() {
@@ -680,6 +680,18 @@ fn run(
                     set_panel(panel);
                     // So it shows what things are now.
                     refresh_status();
+                    return;
+                }
+                BarAction::Keyboard => {
+                    // Like the panels' switches: the launcher stays open and shows the change.
+                    if let Some(action) = s.status.next_keyboard() {
+                        s.status.expect(&action);
+                        let events = s.events.clone();
+                        drop(s);
+                        let _ = events.send(LauncherEvent::System(action));
+                        let _ = wnd.hwnd().SetTimer(STATUS_TIMER, STATUS_DELAY_MS, None);
+                        redraw(wnd.hwnd(), false);
+                    }
                     return;
                 }
                 BarAction::Feature(feature) => {

@@ -334,8 +334,9 @@ fn paint_content(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -
         text(dc, &fonts.date, style.dimmed, &date, date_area, centred)?;
         let idle = mix(style.background, style.foreground, 20);
         let hovered = mix(style.background, style.foreground, 40);
+        let shown = s.shown_buttons();
         for (i, ((glyph, action), rect)) in BAR_BUTTONS.iter().zip(&layout.buttons).enumerate() {
-            if *action == BarAction::Update && s.update.is_none() {
+            if !shown.shows(*action) {
                 continue;
             }
             // A switch is lit while on and dim while off or missing; an update on offer is lit.
@@ -343,7 +344,7 @@ fn paint_content(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -
                 BarAction::Panel(group) => group.is_on(&s.status) == Some(true),
                 BarAction::Feature(feature) => s.features.is_on(*feature),
                 BarAction::Update => true,
-                BarAction::Power(_) | BarAction::Config => false,
+                BarAction::Power(_) | BarAction::Config | BarAction::Keyboard => false,
             };
             let off = matches!(action, BarAction::Panel(_) | BarAction::Feature(_)) && !active;
             let (fill, colour) = if active {
@@ -354,9 +355,13 @@ fn paint_content(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -
                 (idle, if off { style.dimmed } else { style.foreground })
             };
             fill_round(dc, *rect, scale(10), fill)?;
-            let mut buf = [0; 4];
-            let glyph = glyph.encode_utf8(&mut buf);
-            text(dc, &fonts.icons, colour, glyph, *rect, centred)?;
+            if let (BarAction::Keyboard, Some(layout)) = (action, s.status.keyboard_layout()) {
+                text(dc, &fonts.bold, colour, &layout.short, *rect, centred)?;
+            } else {
+                let mut buf = [0; 4];
+                let glyph = glyph.encode_utf8(&mut buf);
+                text(dc, &fonts.icons, colour, glyph, *rect, centred)?;
+            }
             // A line under the button whose panel is open.
             if matches!(action, BarAction::Panel(group) if s.panel == Some(*group)) {
                 let inset = (rect.right - rect.left) / 4;

@@ -5,6 +5,7 @@
 
 pub use tile_sys::{
     devices::{AudioDevice, Battery, Network, PairedDevice, RadioKind, Volume},
+    keyboard::Layout as KeyboardLayout,
     wifi::Network as WifiNetwork,
 };
 
@@ -64,6 +65,26 @@ impl Group {
 }
 
 impl Status {
+    /// The layout in use, when there is more than one to switch between.
+    pub fn keyboard_layout(&self) -> Option<&KeyboardLayout> {
+        if self.keyboards.len() < 2 {
+            return None;
+        }
+        self.keyboards
+            .iter()
+            .find(|l| Some(l.hkl) == self.keyboard)
+            .or_else(|| self.keyboards.first())
+    }
+
+    /// Switching to the layout after the one in use, wrapping round, as the taskbar's input
+    /// switcher does with Win+Space; `None` without a second layout.
+    pub fn next_keyboard(&self) -> Option<Action> {
+        let current = self.keyboard_layout()?;
+        let at = self.keyboards.iter().position(|l| l.hkl == current.hkl)?;
+        let next = &self.keyboards[(at + 1) % self.keyboards.len()];
+        Some(Action::SetKeyboard(next.hkl))
+    }
+
     /// Records what `action` will have done, so what is shown follows a switch before the
     /// system is read again.
     pub fn expect(&mut self, action: &Action) {
@@ -82,6 +103,7 @@ impl Status {
             Action::SetRadio(RadioKind::Bluetooth, on) => {
                 self.bluetooth = self.bluetooth.map(|_| *on);
             }
+            Action::SetKeyboard(hkl) => self.keyboard = Some(*hkl),
             _ => {}
         }
     }
@@ -184,6 +206,7 @@ impl Action {
             Self::Tile(_) => '\u{E765}',
             Self::DisplayOff => '\u{E7F4}',
             Self::EmptyRecycleBin => '\u{E74D}',
+            Self::SetKeyboard(_) => '\u{E765}',
             Self::Power(_) => '\u{E7E8}',
         }
     }
@@ -221,6 +244,8 @@ pub enum Action {
     DisplayOff,
     /// Empty the Recycle Bin, after Windows' own confirmation.
     EmptyRecycleBin,
+    /// Switch to the keyboard layout with this handle, like the taskbar's input switcher.
+    SetKeyboard(isize),
 }
 
 /// What the system is doing, as far as it could be read. Whatever is missing (no battery, no
@@ -251,6 +276,10 @@ pub struct Status {
     pub clock: Option<String>,
     /// How many items the Recycle Bin holds.
     pub recycle_bin: Option<u64>,
+    /// The installed keyboard layouts, in the input switcher's order.
+    pub keyboards: Vec<KeyboardLayout>,
+    /// The handle of the layout in use.
+    pub keyboard: Option<isize>,
 }
 
 /// A row: what it is called, what it says underneath, and what it does.
@@ -580,6 +609,21 @@ pub fn entries(status: &Status) -> Vec<Entry> {
         "screen monitor off blank",
         Action::DisplayOff,
     ));
+    if status.keyboards.len() > 1 {
+        let current = status.keyboard_layout().map(|l| l.hkl);
+        for layout in &status.keyboards {
+            out.push(entry(
+                &format!("Keyboard: {}", layout.name),
+                if Some(layout.hkl) == current {
+                    "In use".to_owned()
+                } else {
+                    format!("{}. Enter to switch to it", layout.short)
+                },
+                "keyboard layout input language switch",
+                Action::SetKeyboard(layout.hkl),
+            ));
+        }
+    }
     let items = status.recycle_bin;
     out.push(entry(
         "Recycle Bin",
@@ -938,6 +982,19 @@ mod tests {
                     connected: false,
                 },
             ],
+            keyboards: vec![
+                KeyboardLayout {
+                    hkl: 0x0409_0C09,
+                    name: "US".into(),
+                    short: "US".into(),
+                },
+                KeyboardLayout {
+                    hkl: 0xF002_0409_u32 as i32 as isize,
+                    name: "United States-Dvorak".into(),
+                    short: "DV".into(),
+                },
+            ],
+            keyboard: Some(0x0409_0C09),
         }
     }
 
@@ -1245,5 +1302,25 @@ mod tests {
                 .iter()
                 .all(|e| e.action != Action::Tile("update"))
         );
+    }
+
+    #[test]
+    fn cycles_keyboard_layouts_and_lists_them() {
+        let mut status = status();
+        assert_eq!(status.keyboard_layout().unwrap().short, "US");
+        let next = status.next_keyboard().unwrap();
+        status.expect(&next);
+        assert_eq!(status.keyboard_layout().unwrap().short, "DV");
+        status.expect(&status.next_keyboard().unwrap());
+        assert_eq!(status.keyboard_layout().unwrap().short, "US");
+        let rows = find("keyboard", &status, None);
+        assert_eq!(rows.len(), 2);
+        assert!(
+            rows.iter()
+                .any(|r| r.title == "Keyboard: US" && r.subtitle == "In use")
+        );
+        status.keyboards.truncate(1);
+        assert!(status.next_keyboard().is_none());
+        assert!(find("keyboard", &status, None).is_empty());
     }
 }

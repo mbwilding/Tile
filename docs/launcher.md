@@ -132,6 +132,7 @@ what you type matches them (`vol`, `bluetooth`, `shut`). The bar's buttons list 
 | **Wi-Fi settings**, **Bluetooth devices** | open the Settings page, to join a network or to pair and connect a device |
 | **Battery: 80%** | opens the battery settings (only on a machine with a battery) |
 | **Clock** | opens the date and time settings |
+| **Keyboard: United States-Dvorak** | switches to that keyboard layout, like the taskbar's input switcher; the one in use says **In use** (only with more than one layout installed) |
 | **System Properties**, **Environment Variables**, **Control Panel**, **Device Manager**, **Services** | open the classic Windows tools that Start's app list doesn't have |
 | **Display** (type `display`) | opens the display settings: resolution, scale, layout and brightness |
 | **Screens: PC screen only**, **Duplicate**, **Extend**, **Second screen only** | set how the displays are used, as Win+P does |
@@ -190,8 +191,9 @@ box and the results beside it. At its top the bar shows the time in bold with se
 while the launcher is open, with the date under it; they never change to show anything else.
 Under that are icon buttons, drawn with Windows' own icons (Segoe Fluent Icons, or Segoe MDL2
 Assets on an older Windows): a row of five for Tile itself, a row of four that open controls
-(five while an [update](#updates) is on offer), then a row of five for the session. Hovering a button shows a tip naming it and, for a switch,
-whether it is on.
+(plus the [keyboard layout](#keyboard-layout) and an [update](#updates) when there are any), then
+a row of five for the session. Hovering a button shows a tip naming it and, for a switch, whether
+it is on.
 The tray icons ([above](#tray-icons)) follow. With neither the bar nor any tray icons there is no
 sidebar, and the search column takes the whole width.
 
@@ -230,6 +232,15 @@ Picking an output or input device makes it the default for every role. The launc
 after a change so you can make more, and the list catches up a moment later; opening Settings
 closes it. Windows has no way to connect a Bluetooth device from outside Settings, so a paired
 device's row opens Settings.
+
+### Keyboard layout
+
+With more than one keyboard layout installed (Settings, Time & language, Language & region), the
+controls row also has a button showing the layout in use the way the taskbar's input indicator
+does: **DV** for any Dvorak, **CM** for Colemak, otherwise the country the layout is for, like
+**US** or **GB**. Its tip names the layout. A click switches to the next one, wrapping round, as
+Win+Space does, and the launcher stays open. Windows applies the change to every window unless
+it is set to remember a layout per app. A row that doesn't fit wraps onto a line of its own.
 
 ### Updates
 
