@@ -16,37 +16,13 @@ jobs:
       - run: cargo build --release -p tile
       - name: Screen size
         run: |
-          # The largest mode the runner's display adapter offers.
-          Add-Type @'
-          using System.Runtime.InteropServices;
-          public static class Modes {
-              [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-              public struct DEVMODE {
-                  [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
-                  public short SpecVersion, DriverVersion, Size, DriverExtra;
-                  public int Fields, X, Y, Orientation, FixedOutput;
-                  public short Color, Duplex, YResolution, TTOption, Collate;
-                  [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string FormName;
-                  public short LogPixels;
-                  public int BitsPerPel, PelsWidth, PelsHeight, DisplayFlags, DisplayFrequency;
-              }
-              [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-              public static extern bool EnumDisplaySettings(string device, int mode, ref DEVMODE devMode);
-          }
-          '@
-          $sizes = for ($i = 0; ; $i++) {
-            $mode = New-Object Modes+DEVMODE
-            $mode.Size = [Runtime.InteropServices.Marshal]::SizeOf($mode)
-            if (-not [Modes]::EnumDisplaySettings($null, $i, [ref]$mode)) { break }
-            [pscustomobject]@{ Width = $mode.PelsWidth; Height = $mode.PelsHeight }
-          }
-          $sizes = $sizes | Sort-Object Width, Height -Unique
-          Write-Host "modes: $(($sizes | ForEach-Object { "$($_.Width)x$($_.Height)" }) -join ', ')"
-          $best = $sizes | Sort-Object { $_.Width * $_.Height } | Select-Object -Last 1
-          Set-DisplayResolution -Width $best.Width -Height $best.Height -Force
+          # The most the runners' virtual display adapter offers.
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
           Add-Type -AssemblyName System.Windows.Forms
           $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          Write-Host "screen is $($bounds.Width)x$($bounds.Height)"
+          if ($bounds.Width -ne 1920 -or $bounds.Height -ne 1080) {
+            throw "the screen is $($bounds.Width)x$($bounds.Height), not 1920x1080"
+          }
       - name: Edge without its first run screens
         run: |
           $policies = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'

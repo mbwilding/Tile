@@ -106,12 +106,12 @@ Locally, after `cargo build --release -p tile`, run `.\scripts\screenshots.ps1`.
 the desktop for about half a minute: a running Tile is stopped first and started again through
 its sign-in task at the end.
 
-On GitHub, run the `Screenshots` workflow from the Actions tab or with `gh workflow run
-screenshots.yml`. It sets a `windows-latest` runner's screen to the largest mode its display adapter
-offers (1920x1080 so far), adds the US Dvorak keyboard layout so the launcher shows its layout
-button, stops Explorer and runs the script with `-Shell`, so Tile is the shell and the launcher
-shows the tray icons. It uploads the shots as an artifact and commits any that changed straight to
-`main`. Neither the script, the workflow nor new images trigger a release.
+On GitHub, run the `Screenshots` workflow from the Actions tab or with
+`gh workflow run screenshots.yml`. It sets a `windows-latest` runner's screen to 1920x1080, the
+most its virtual display adapter offers, adds the US Dvorak keyboard layout so the launcher shows
+its layout button, stops Explorer and runs the script with `-Shell`, so Tile is the shell and the
+launcher shows the tray icons. It uploads the shots as an artifact and commits any that changed
+straight to `main`. Neither the script, the workflow nor new images trigger a release.
 
 ## Documentation
 
