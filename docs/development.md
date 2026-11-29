@@ -106,9 +106,10 @@ its sign-in task at the end.
 
 On GitHub, run the `Screenshots` workflow from the Actions tab or with
 `gh workflow run screenshots.yml`. It sets a `windows-latest` runner's screen to the largest of
-2560x1440, 1920x1200 and 1920x1080 it accepts (1920x1080 on today's runners), takes the shots,
-uploads them as an artifact and commits any that changed straight to `main`. Neither the script,
-the workflow nor new images trigger a release.
+2560x1440, 1920x1200 and 1920x1080 it accepts (1920x1080 on today's runners), stops Explorer
+and runs the script with `-Shell`, so Tile is the shell and the launcher shows the tray icons. It
+uploads the shots as an artifact and commits any that changed straight to `main`. Neither the
+script, the workflow nor new images trigger a release.
 
 ## Documentation
 

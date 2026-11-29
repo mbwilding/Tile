@@ -15,7 +15,10 @@ param(
     [string]$Exe = "$PSScriptRoot\..\target\release\Tile.exe",
     [string]$Out = "$PSScriptRoot\..\docs\images",
     # How long to wait for windows to settle and the layout name flash to fade.
-    [int]$SettleMs = 2000
+    [int]$SettleMs = 2000,
+    # Run Tile as the shell (`--shell`), so it paints the desktop and hosts the tray icons. Stop
+    # Explorer first, or it keeps the tray; the sign-in shell setting is left alone.
+    [switch]$Shell
 )
 
 $ErrorActionPreference = 'Stop'
@@ -94,7 +97,11 @@ try {
         Invoke-Tile dispatch exit | Out-Null
         Wait-Until { -not (Invoke-Tile query workspaces) } 'the running Tile to exit'
     }
-    $tile = Start-Process $Exe -ArgumentList '--config', "`"$configPath`"", '--log', 'tile=debug' -PassThru
+    $arguments = @('--config', "`"$configPath`"", '--log', 'tile=debug')
+    if ($Shell) {
+        $arguments += '--shell'
+    }
+    $tile = Start-Process $Exe -ArgumentList $arguments -PassThru
     Wait-Until { Invoke-Tile query workspaces } 'Tile to start'
     $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 

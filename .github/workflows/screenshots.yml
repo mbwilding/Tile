@@ -23,7 +23,14 @@ jobs:
             if ($bounds.Width -eq $size[0]) { break }
           }
           Write-Host "screen is $($bounds.Width)x$($bounds.Height)"
-      - run: ./scripts/screenshots.ps1
+      - name: Explorer off
+        run: |
+          $winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+          Set-ItemProperty $winlogon AutoRestartShell 0
+          Stop-Process -Name explorer -Force
+          Start-Sleep -Seconds 2
+          if (Get-Process explorer -ErrorAction SilentlyContinue) { throw 'Explorer came back' }
+      - run: ./scripts/screenshots.ps1 -Shell
       - if: always()
         uses: actions/upload-artifact@v7
         with:
