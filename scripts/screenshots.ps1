@@ -81,6 +81,7 @@ $configPath = Join-Path $work 'config.yml'
 Set-Content -LiteralPath $configPath -Value $edited -NoNewline
 
 $wasRunning = Invoke-Tile query workspaces
+$failed = $false
 $tile = $null
 $consoles = @()
 try {
@@ -89,7 +90,7 @@ try {
         Invoke-Tile dispatch exit | Out-Null
         Wait-Until { -not (Invoke-Tile query workspaces) } 'the running Tile to exit'
     }
-    $tile = Start-Process $Exe -ArgumentList '--config', "`"$configPath`"" -PassThru
+    $tile = Start-Process $Exe -ArgumentList '--config', "`"$configPath`"", '--log', 'tile=debug' -PassThru
     Wait-Until { Invoke-Tile query workspaces } 'Tile to start'
     $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 
@@ -127,10 +128,19 @@ try {
     }
     foreach ($shot in $shots.GetEnumerator()) {
         Invoke-Tile dispatch launcher | Out-Null
-        Wait-Until {
+        try {
+            Wait-Until {
+                $hwnd = [TileShot]::FindWindow('tile-launcher', $null)
+                $hwnd -ne [IntPtr]::Zero -and [TileShot]::IsWindowVisible($hwnd)
+            } 'the launcher to open' 10
+        }
+        catch {
             $hwnd = [TileShot]::FindWindow('tile-launcher', $null)
-            $hwnd -ne [IntPtr]::Zero -and [TileShot]::IsWindowVisible($hwnd)
-        } 'the launcher to open'
+            Write-Warning "$_ (window $hwnd, visible $([TileShot]::IsWindowVisible($hwnd)))"
+            Save-Shot "$($shot.Key)-failed" $screen
+            $failed = $true
+            continue
+        }
         Start-Sleep -Milliseconds 500
         if ($shot.Value) {
             [System.Windows.Forms.SendKeys]::SendWait($shot.Value)
@@ -165,4 +175,7 @@ finally {
             Write-Warning 'could not run the Tile sign-in task; start Tile yourself'
         }
     }
+}
+if ($failed) {
+    throw 'some shots failed; see the *-failed.png captures and the Tile log'
 }
