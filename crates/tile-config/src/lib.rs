@@ -221,12 +221,20 @@ fn set_values<V: std::fmt::Display>(text: &str, path: &[&str], pairs: &[(&str, V
     let mut indent = String::new();
     for (depth, name) in path.iter().enumerate() {
         let header = format!("{indent}{name}:");
+        // `name: {}` (as the default config writes an empty section) is the section too.
+        let empty_inline = |line: &str| {
+            content(line)
+                .strip_prefix(&header)
+                .is_some_and(|rest| matches!(rest.trim(), "" | "{}" | "~" | "null"))
+        };
         let found = (lo..hi).find(|&i| {
-            is_text(&lines[i])
-                && indent_of(&lines[i]) == indent.len()
-                && content(&lines[i]) == header
+            is_text(&lines[i]) && indent_of(&lines[i]) == indent.len() && empty_inline(&lines[i])
         });
         let at = if let Some(i) = found {
+            if content(&lines[i]) != header {
+                let comment = lines[i].find(" #").map(|c| lines[i][c..].to_owned());
+                lines[i] = format!("{header}{}", comment.unwrap_or_default());
+            }
             i
         } else {
             let mut pos = if depth == 0 {
@@ -577,6 +585,43 @@ binds: {}
       A: even
 "
         );
+    }
+
+    #[test]
+    fn an_empty_inline_section_becomes_a_block() {
+        let text = "general:
+  layout:
+    default: master
+    monitors: {} # last layout used on each monitor
+  borders: true
+";
+        let path = &["general", "layout", "monitors"];
+        let out = set_values(text, path, &[("A", "even")]);
+        assert_eq!(
+            out,
+            "general:
+  layout:
+    default: master
+    monitors: # last layout used on each monitor
+      A: even
+  borders: true
+"
+        );
+        assert!(crate::Loaded::parse(&out.replace("A: even", "A: dwindle")).is_ok());
+        let again = set_values(&out, path, &[("B", "master")]);
+        assert_eq!(again.matches("monitors:").count(), 1);
+    }
+
+    #[test]
+    fn the_default_config_takes_a_monitor_layout() {
+        let text = include_str!("../../../examples/default.yml");
+        let out = set_values(
+            text,
+            &["general", "layout", "monitors"],
+            &[("DEL4146-4352", "even")],
+        );
+        assert_eq!(out.matches("monitors:").count(), 1);
+        crate::Loaded::parse(&out).unwrap();
     }
 
     #[test]
