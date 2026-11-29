@@ -73,8 +73,9 @@ function Save-Shot([string]$Name, [System.Drawing.Rectangle]$Area) {
 }
 
 # The default config with tiling switched on (it starts off), animations off so nothing is caught
-# mid-move, no update check, and Windows 11's dark wallpaper (or its light one) on the desktop
-# Tile paints as the shell.
+# mid-move, the pointer left where it is rather than moved onto a focused window (where it would
+# hover a link), no update check, and Windows 11's dark wallpaper (or its light one) on the
+# desktop Tile paints as the shell.
 $wallpaper = 'img19.jpg', 'img0.jpg' |
     ForEach-Object { Join-Path $env:SystemRoot "Web\Wallpaper\Windows\$_" } |
     Where-Object { Test-Path $_ } |
@@ -82,13 +83,15 @@ $wallpaper = 'img19.jpg', 'img0.jpg' |
 $config = Get-Content (Join-Path $root 'examples\default.yml') -Raw
 $edited = $config -replace '(?m)^(features:\r?\n  tile: )false', '${1}true' `
     -replace '(?m)^(animations:\r?\n  enabled: )true', '${1}false' `
-    -replace '(?m)^(  update: )notify', '${1}off'
+    -replace '(?m)^(  update: )notify', '${1}off' `
+    -replace '(?m)^(cursor:\r?\n  warp: )true', '${1}false'
 if ($wallpaper) {
     $edited = $edited -replace '(?m)^  # path: .*$', "  path: '$wallpaper'"
 }
 if ($edited -notmatch '(?m)^features:\r?\n  tile: true' -or
     $edited -notmatch '(?m)^animations:\r?\n  enabled: false' -or
     $edited -notmatch '(?m)^  update: off' -or
+    $edited -notmatch '(?m)^cursor:\r?\n  warp: false' -or
     ($wallpaper -and $edited -notmatch '(?m)^  path: ')) {
     throw 'examples\default.yml no longer has the lines this script edits'
 }
@@ -145,6 +148,8 @@ try {
     $tile = Start-Process $Exe -ArgumentList $arguments -PassThru
     Wait-Until { Invoke-Tile query workspaces } 'Tile to start'
     $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    # In the outer gap, over the bare desktop.
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $screen.Left, $screen.Top
 
     # Layouts: five windows for dwindle and master, three for even, on a workspace of their own.
     Invoke-Tile dispatch workspace 2 | Out-Null
