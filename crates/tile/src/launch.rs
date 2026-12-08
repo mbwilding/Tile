@@ -103,6 +103,21 @@ pub fn start_app(id: &str, admin: bool) {
     }
 }
 
+/// Starts a program or file in its own folder, as the normal user or, with `admin`, as
+/// administrator. Must be called inside the Tokio runtime.
+pub fn start_program(path: &str, args: &str, admin: bool) {
+    let folder = Path::new(path)
+        .parent()
+        .and_then(Path::to_str)
+        .filter(|f| !f.is_empty());
+    if admin {
+        tile_platform::run_as_admin_in(path, args, folder);
+        return;
+    }
+    let folder = folder.map_or_else(String::new, |f| format!("/D \"{f}\" "));
+    exec(&format!("{folder}\"{path}\" {args}"));
+}
+
 /// Starts a Store app by its app user model id as the normal user.
 fn activate(aumid: &str) {
     if !elevated() {
@@ -166,6 +181,7 @@ pub async fn serve_for_tile() -> anyhow::Result<bool> {
     tracing::info!("launcher started, waiting for Tile");
     // As the shell, this process answers for Store apps the way Explorer would.
     tile_shell::uwp::start(crate::shell_apps::verify);
+    tile_shell::app_list::start();
     let mut serving = tokio::spawn(serve_requests(server));
     let deadline = Instant::now() + SHELL_WAIT;
     let mut seen = false;
@@ -200,6 +216,7 @@ pub async fn serve() -> anyhow::Result<()> {
     // Store apps whenever Tile is the shell.
     if tile_platform::is_sign_in_shell() {
         tile_shell::uwp::start(crate::shell_apps::verify);
+        tile_shell::app_list::start();
     }
     serve_requests(server).await;
     tracing::info!("launcher stopped");

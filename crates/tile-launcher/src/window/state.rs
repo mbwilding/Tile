@@ -2,6 +2,7 @@
 
 use std::{borrow::Cow, path::PathBuf};
 
+use tile_config::CustomApp;
 use tile_shell::notify::{Click, IconImage, Registry, TrayItem};
 use tokio::sync::mpsc::UnboundedSender;
 use winsafe as w;
@@ -37,6 +38,8 @@ pub(super) enum RowIcon<'a> {
     /// The app with this `shell:AppsFolder` id.
     App(&'a str),
     Tray(&'a IconImage),
+    /// The program file at this path.
+    File(&'a str),
     /// The Recycle Bin's own icon, which differs when it holds something.
     RecycleBin {
         full: bool,
@@ -78,7 +81,9 @@ pub(super) enum Hit {
 pub(super) struct State {
     pub(super) settings: LauncherSettings,
     pub(super) events: UnboundedSender<LauncherEvent>,
-    /// Everything listed, before `hide`.
+    /// What Start lists.
+    pub(super) listed: Vec<App>,
+    /// `listed` followed by `launcher.apps`, before `hide`.
     pub(super) all: Vec<App>,
     /// Indices into `all` of the apps `hide` leaves.
     pub(super) shown: Vec<usize>,
@@ -123,9 +128,10 @@ impl State {
         usage_path: PathBuf,
         registry: Registry,
     ) -> Self {
-        Self {
+        let mut state = Self {
             settings,
             events,
+            listed: Vec::new(),
             all: Vec::new(),
             shown: Vec::new(),
             loading: true,
@@ -148,7 +154,25 @@ impl State {
             update: None,
             system: Vec::new(),
             menu: None,
-        }
+        };
+        state.rebuild();
+        state
+    }
+
+    /// Puts `all` together again after `listed` or the settings changed.
+    pub(super) fn rebuild(&mut self) {
+        let custom = self.settings.config.apps.iter().map(|app| App {
+            name: app.name.clone(),
+            id: expand(&app.path),
+        });
+        self.all = self.listed.iter().cloned().chain(custom).collect();
+        self.filter();
+    }
+
+    /// The `launcher.apps` entry behind `all[index]`, if it is one.
+    fn custom(&self, index: usize) -> Option<&CustomApp> {
+        let custom = index.checked_sub(self.listed.len())?;
+        self.settings.config.apps.get(custom)
     }
 
     pub(super) fn config(&self) -> &tile_config::Launcher {
@@ -389,7 +413,13 @@ impl State {
                     self.usage.record(&id);
                     self.usage.save(&self.usage_path);
                 }
-                if secondary {
+                if let Some(app) = self.custom(*i) {
+                    LauncherEvent::LaunchProgram {
+                        path: id,
+                        args: app.args.clone(),
+                        admin: secondary,
+                    }
+                } else if secondary {
                     LauncherEvent::LaunchAsAdmin(id)
                 } else {
                     LauncherEvent::Launch(id)
@@ -425,7 +455,11 @@ impl State {
                 (
                     app.name.as_str().into(),
                     app.id.as_str().into(),
-                    Some(RowIcon::App(&app.id)),
+                    Some(if self.custom(*i).is_some() {
+                        RowIcon::File(&app.id)
+                    } else {
+                        RowIcon::App(&app.id)
+                    }),
                 )
             }
             Row::Tray(i) => {
@@ -486,6 +520,19 @@ impl State {
             ),
         }
     }
+}
+
+/// `path` with a leading `~` and any `%VARIABLES%` expanded.
+fn expand(path: &str) -> String {
+    let path = match path.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with(['\\', '/']) => {
+            format!("%USERPROFILE%{rest}")
+        }
+        _ => path.to_owned(),
+    };
+    w::ExpandEnvironmentStrings(&path)
+        .unwrap_or(path)
+        .replace('/', "\\")
 }
 
 /// Where the pointer is, in screen pixels.

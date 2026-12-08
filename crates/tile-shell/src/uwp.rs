@@ -87,7 +87,7 @@ unsafe trait ICoreUiSession: IUnknown {
 type CreateSession = unsafe extern "system" fn(u32, *mut *mut c_void) -> HRESULT;
 
 /// Whether Explorer owns a taskbar window, which makes it the shell.
-fn explorer_is_shell() -> bool {
+pub(crate) fn explorer_is_shell() -> bool {
     windows_of_class("Shell_TrayWnd").into_iter().any(|window| {
         process_path(pid_of(window))
             .is_some_and(|path| file_name(&path).eq_ignore_ascii_case("explorer.exe"))

@@ -703,6 +703,8 @@ pub struct Launcher {
     pub sort_by_usage: bool,
     /// The mouse doesn't select or launch.
     pub ignore_mouse: bool,
+    /// Programs listed besides what Start lists.
+    pub apps: Vec<CustomApp>,
     /// App names or ids listed first, in this order, before anything is typed.
     pub pinned: Vec<String>,
     /// Regexes (case-insensitive) on the app name or id; matching apps are never listed.
@@ -793,6 +795,7 @@ impl Default for Launcher {
             track_usage: true,
             sort_by_usage: true,
             ignore_mouse: false,
+            apps: Vec::new(),
             pinned: Vec::new(),
             hide: Vec::new(),
             font: None,
@@ -813,6 +816,19 @@ impl Default for Launcher {
             fix_popups: true,
         }
     }
+}
+
+/// A program of your own in the launcher's list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CustomApp {
+    /// What the launcher lists it as.
+    pub name: String,
+    /// The program or file to open. A leading `~` and `%VARIABLES%` are expanded.
+    pub path: String,
+    /// Arguments passed to it, written as on a command line.
+    #[serde(default)]
+    pub args: String,
 }
 
 /// Where the launcher's search box sits.

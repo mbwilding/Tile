@@ -173,6 +173,7 @@ The app launcher, opened by the `launcher` dispatcher. See [launcher](launcher.m
 | `track_usage` | `true` | Remember launches in `%LOCALAPPDATA%\Tile\launcher.json`. |
 | `sort_by_usage` | `true` | List recent launches first, and let often launched apps win close matches. |
 | `ignore_mouse` | `false` | The mouse doesn't select or launch. |
+| `apps` | `[]` | Your own programs, listed with the rest. Each has a `name`, a `path` and optionally `args`. See [your own apps](launcher.md#your-own-apps). |
 | `pinned` | `[]` | App names or ids listed first, in this order, before anything is typed. |
 | `hide` | `[]` | Regexes (case-insensitive) on the app name or id; matching apps are never listed. |
 | `font` | `theme.font` | Font family. |
@@ -363,6 +364,7 @@ launcher:
   track_usage: true             # remember launches
   sort_by_usage: true           # recent first, often used win close matches
   ignore_mouse: false
+  apps: []                      # your own programs: {name, path, args}
   pinned: []                    # names or ids listed first
   hide: []                      # regexes on name or id never listed
   # font: Segoe UI              # unset follows theme.font

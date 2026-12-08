@@ -101,6 +101,13 @@ the config is reloaded or Tile restarts. It doesn't
 touch the wallpaper Windows has saved, so that is back as it was with Explorer. With Explorer
 running Tile paints nothing.
 
+## New apps
+
+Newly installed apps show up in the launcher as they would in Start. Windows leaves that to the
+shell, so Tile does it, which takes a machine-wide registry entry added by an elevated Tile (see
+[Windows integration](windows-integration.md#the-launcher)). After first installing or updating to
+a version that does this, sign out and in once.
+
 ## What you give up
 
 - **No Explorer desktop.** Explorer paints the wallpaper and the desktop icons. While Tile hosts

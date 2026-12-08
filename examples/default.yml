@@ -94,6 +94,7 @@ launcher:
   track_usage: true # remember launches
   sort_by_usage: true # recent first, often used win close matches
   ignore_mouse: false
+  apps: [] # your own programs: {name, path, args}
   pinned: [] # names or ids listed first
   hide: [] # regexes on name or id never listed
   # font: Segoe UI # unset follows theme.font

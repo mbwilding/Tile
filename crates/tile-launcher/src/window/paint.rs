@@ -466,8 +466,13 @@ fn paint_content(s: &State, res: &mut Resources, dc: &w::HDC, client: w::RECT) -
         if layout.icon > 0 {
             let y = top + (layout.row - layout.icon) / 2;
             let glyph = match icon {
-                Some(RowIcon::App(id)) => {
-                    if let Some(icon) = icons.app(id, layout.icon) {
+                Some(picture @ (RowIcon::App(id) | RowIcon::File(id))) => {
+                    let icon = if matches!(picture, RowIcon::File(_)) {
+                        icons.file(id, layout.icon)
+                    } else {
+                        icons.app(id, layout.icon)
+                    };
+                    if let Some(icon) = icon {
                         icon.draw(dc.ptr() as isize, x, y, layout.icon);
                         None
                     } else {

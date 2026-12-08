@@ -210,6 +210,7 @@ fn run_step(step: &Step) -> anyhow::Result<String> {
         Step::Uninstall => {
             task::delete(task::TILE).context("failed to remove the sign-in task")?;
             remove_programs(&dir)?;
+            tile_platform::set_app_list_host(false)?;
             Ok(String::new())
         }
     }

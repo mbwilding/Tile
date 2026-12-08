@@ -13,7 +13,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::registry::{self, delete_value, dword, set_dword};
+use winsafe::{self as w, co};
+
+use crate::{
+    EXE,
+    registry::{self, delete_value, dword, set_dword},
+};
 
 const WINLOGON_KEY: &str = r"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
 const SHELL_VALUE: &str = "Shell";
@@ -24,6 +29,27 @@ const SAVED_KEY: &str = r"Software\Tile";
 const SAVED_VALUE: &str = "ShellPreviousSeparateProcess";
 /// Stands in for "the value didn't exist".
 const ABSENT: u32 = u32::MAX;
+
+/// Names Tile (`true`) or stops naming it as a program that keeps Start's list of apps, which
+/// Windows otherwise only lets Explorer do. It is a machine-wide value, so changing it needs
+/// admin rights.
+pub fn set_app_list_host(host: bool) -> io::Result<()> {
+    const VALUE: &str = "AppResolverHostProcess";
+    let key = format!(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\ShellPrograms\{EXE}");
+    let named = matches!(
+        w::HKEY::LOCAL_MACHINE.RegGetValue(Some(&key), Some(VALUE), co::RRF::RT_REG_DWORD),
+        Ok(w::RegistryValue::Dword(1))
+    );
+    if named == host {
+        return Ok(());
+    }
+    let result = if host {
+        w::HKEY::LOCAL_MACHINE.RegSetKeyValue(Some(&key), Some(VALUE), w::RegistryValue::Dword(1))
+    } else {
+        w::HKEY::LOCAL_MACHINE.RegDeleteTree(Some(&key))
+    };
+    result.map_err(|e| io::Error::other(format!("couldn't change {key}: {e}")))
+}
 
 /// Windows' console host, which can run a console program with no window at all.
 pub fn conhost() -> PathBuf {

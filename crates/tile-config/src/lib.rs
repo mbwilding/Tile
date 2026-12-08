@@ -17,8 +17,8 @@ pub use notification_filter::{FilterOutcome, NotificationFilters};
 pub use rules::{RuleOutcome, Rules};
 pub(crate) use schema::default_binds;
 pub use schema::{
-    Animations, Color, Config, Corners, Cursor, Cycle, CycleOrder, Features, FillMode, General,
-    IndicatorPosition, IndicatorStyle, Launcher, LauncherStyle, NotificationFilter,
+    Animations, Color, Config, Corners, Cursor, CustomApp, Cycle, CycleOrder, Features, FillMode,
+    General, IndicatorPosition, IndicatorStyle, Launcher, LauncherStyle, NotificationFilter,
     NotificationStyle, Notifications, Remap, Rule, SearchPosition, Theme, UpdateMode, Wallpaper,
     WorkspaceIndicator,
 };

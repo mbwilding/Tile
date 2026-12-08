@@ -160,6 +160,12 @@ through the normal-rights helper above. Its window is created hidden at startup,
 (Tile leaves its own windows alone) and takes focus the way `focusorexec` does. It closes when it
 loses focus.
 
+Windows only rebuilds that list inside Explorer, or inside a program named under
+`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\ShellPrograms` with
+`AppResolverHostProcess` set to `1`. While the Shell switch is on, Tile adds that entry for
+`Tile.exe` (turning it off or uninstalling removes it), and in [shell mode](shell.md) the helper
+watches the Start menu folders and rebuilds the list as Explorer would.
+
 ## Shell mode
 
 With [shell mode](shell.md), Tile registers a window of class `Shell_TrayWnd` (the one apps send

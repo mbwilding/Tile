@@ -52,6 +52,15 @@ pub enum LauncherEvent {
     Launch(String),
     /// Start the app with this `shell:AppsFolder` id as administrator.
     LaunchAsAdmin(String),
+    /// Start one of `launcher.apps`.
+    LaunchProgram {
+        /// The program or file, expanded.
+        path: String,
+        /// Its arguments.
+        args: String,
+        /// Start it as administrator.
+        admin: bool,
+    },
     /// Run a command line, like `exec`.
     Run(String),
     /// Run a Tile dispatcher.
@@ -394,7 +403,7 @@ fn run(
                         let mut s = state.borrow_mut();
                         s.settings = *settings;
                         resources.borrow_mut().icons.clear();
-                        s.filter();
+                        s.rebuild();
                         style_window(wnd.hwnd(), &s.settings);
                         fit_window(&wnd, &s);
                         changed = true;
@@ -402,9 +411,9 @@ fn run(
                     Request::Apps(apps) => {
                         let mut s = state.borrow_mut();
                         s.loading = false;
-                        if apps != s.all {
-                            s.all = apps;
-                            s.filter();
+                        if apps != s.listed {
+                            s.listed = apps;
+                            s.rebuild();
                             fit_window(&wnd, &s);
                             changed = true;
                         }

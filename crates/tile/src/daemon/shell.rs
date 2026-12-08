@@ -53,6 +53,9 @@ impl Daemon {
         if let Err(e) = result {
             tracing::warn!("couldn't change the sign-in shell, so Explorer still starts: {e}");
         }
+        if let Err(e) = tile_platform::set_app_list_host(self.shell_on) {
+            tracing::warn!("new apps may not show up in the launcher: {e}");
+        }
     }
 
     /// At startup: hosts the notification area and, when there was no taskbar to begin with,

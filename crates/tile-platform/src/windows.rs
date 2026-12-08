@@ -299,7 +299,14 @@ pub fn list_apps() -> Vec<App> {
 /// Starts a file, folder or `shell:` path as administrator, asking for consent unless Tile
 /// already runs elevated. Returns at once; a failure is logged.
 pub fn run_as_admin(target: &str) {
+    run_as_admin_in(target, "", None);
+}
+
+/// Like [`run_as_admin`], with arguments and the folder to start in.
+pub fn run_as_admin_in(target: &str, args: &str, folder: Option<&str>) {
     let target = target.to_owned();
+    let args = (!args.is_empty()).then(|| args.to_owned());
+    let folder = folder.map(str::to_owned);
     // ShellExecute wants a single-threaded COM apartment of its own.
     std::thread::spawn(move || {
         let _com = init_com();
@@ -308,8 +315,13 @@ pub fn run_as_admin(target: &str) {
         } else {
             target
         };
-        if let Err(e) = w::HWND::NULL.ShellExecute("runas", &target, None, None, co::SW::SHOWNORMAL)
-        {
+        if let Err(e) = w::HWND::NULL.ShellExecute(
+            "runas",
+            &target,
+            args.as_deref(),
+            folder.as_deref(),
+            co::SW::SHOWNORMAL,
+        ) {
             tracing::warn!("couldn't run `{target}` as administrator: {e}");
         }
     });

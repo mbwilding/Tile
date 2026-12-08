@@ -36,6 +36,24 @@ items, and a generic app for an app or tray icon whose icon is missing.
 Each row shows the app name and its id after it on the same line: the AppUserModelID of a Store
 app or the path of a desktop program. With `compact` off, rows are two lines, with the id under the name.
 
+## Your own apps
+
+Add programs Start doesn't list, such as one you built yourself, with `launcher.apps`:
+
+```yaml
+launcher:
+  apps:
+    - name: DAW
+      path: ~\dev\daw\target\release\daw.exe
+    - name: Notes
+      path: '%WINDIR%\notepad.exe'
+      args: '"C:\Users\me\notes.txt"'
+```
+
+`path` can start with `~` for your user folder and can use `%VARIABLES%`. `args` is optional and
+written as on a command line. A program starts in its own folder. These apps are searched,
+pinned, hidden and run as administrator like any other.
+
 ## Searching
 
 Type to filter. Matching is fuzzy: the letters must appear in order, not next to each other, and

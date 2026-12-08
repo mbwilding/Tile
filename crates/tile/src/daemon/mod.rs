@@ -554,6 +554,9 @@ impl Daemon {
         match event {
             LauncherEvent::Launch(id) => launch::start_app(&id, false),
             LauncherEvent::LaunchAsAdmin(id) => launch::start_app(&id, true),
+            LauncherEvent::LaunchProgram { path, args, admin } => {
+                launch::start_program(&path, &args, admin);
+            }
             LauncherEvent::Run(line) => launch::exec(&line),
             LauncherEvent::Dispatch(command) => self.run_command(command),
             LauncherEvent::Tray { key, click, at } => {

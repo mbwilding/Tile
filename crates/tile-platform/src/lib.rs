@@ -47,7 +47,8 @@ pub use lock::{lock_disabled, lock_workstation, request_lock_permission, set_loc
 pub use monitors::{monitor_paths, monitors, rect};
 pub use mover::{Animation, Mover};
 pub use sign_in::{
-    conhost, headless_command, is_shell as is_sign_in_shell, set_shell as set_sign_in_shell,
+    conhost, headless_command, is_shell as is_sign_in_shell, set_app_list_host,
+    set_shell as set_sign_in_shell,
 };
 pub use smartscreen::{
     request_smartscreen_permission, set_smartscreen_disabled, smartscreen_overridden,
@@ -59,6 +60,6 @@ pub use tray::{Tray, TrayEvent};
 pub use windows::{
     App, Discovered, PlaceError, Windows, app_listed, app_program, close_foreground, cursor_pos,
     enumerate, focus_app_id, focus_desktop, focus_exe, focus_hwnd, foreground, is_shell_window,
-    list_apps, lowest_of, mouse_button_down, restore_windows, run_as_admin, send_to_bottom,
-    set_cursor_pos, wait_for_exit,
+    list_apps, lowest_of, mouse_button_down, restore_windows, run_as_admin, run_as_admin_in,
+    send_to_bottom, set_cursor_pos, wait_for_exit,
 };
