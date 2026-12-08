@@ -38,8 +38,7 @@ binds:
   super+e: exec explorer.exe "%USERPROFILE%"
   super+c: exec %LOCALAPPDATA%\Microsoft\WinGet\Links\btop.exe
   super+t: exec wtd.exe -w new
-  super+p: exec wtd.exe -w new -p "NixOS - Personal"
-  super+w: exec wtd.exe -w new -p "NixOS - Work"
+  super+p: exec wtd.exe -w new -p "NixOS"
   super+minus: exechidden ecc toggle
   super+semicolon: exec snippingtool.exe /clip
   super+ctrl+h: workspace 1
